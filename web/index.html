@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+  <title>MachTune</title>
+  <script>
+    try {
+      const saved = localStorage.getItem("color-scheme");
+      if (saved === "light" || saved === "dark") {
+        document.querySelector('meta[name="color-scheme"]').content = saved;
+      }
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Перейти к основному содержимому</a>
+
+  <div class="app-shell">
+    <div id="rail-backdrop" class="rail-backdrop" hidden></div>
+
+    <!-- Navigation Rail -->
+    <aside id="app-rail" class="app-rail" aria-label="Разделы управления">
+      <div class="rail-brand" data-drag-region>
+        <div class="brand-mark" aria-hidden="true">M</div>
+        <div class="brand-text">
+          <span class="brand-name" translate="no">MachTune <span class="brand-ver">3.0</span></span>
+          <span class="brand-sub" id="rail-hw-label" translate="no">Apple Silicon</span>
+        </div>
+      </div>
+
+      <nav class="rail-nav" aria-label="Основная навигация">
+        <a href="#overview" class="nav-item" data-view="overview" aria-current="page">
+          <span class="nav-icon" data-icon="gauge"></span>
+          <span class="nav-label">Обзор</span>
+          <kbd class="nav-kbd" translate="no">⌘&nbsp;1</kbd>
+        </a>
+        <a href="#display" class="nav-item" data-view="display">
+          <span class="nav-icon" data-icon="monitor"></span>
+          <span class="nav-label">Экран, звук и UI</span>
+          <kbd class="nav-kbd" translate="no">⌘&nbsp;2</kbd>
+        </a>
+        <a href="#startup" class="nav-item" data-view="startup">
+          <span class="nav-icon" data-icon="memory"></span>
+          <span class="nav-label">Swap, Eco и фон</span>
+          <span class="nav-count" id="nav-bloat-count" hidden>0</span>
+        </a>
+        <a href="#network" class="nav-item" data-view="network">
+          <span class="nav-icon" data-icon="wifi-high"></span>
+          <span class="nav-label">Сеть, ядро и сон</span>
+          <kbd class="nav-kbd" translate="no">⌘&nbsp;4</kbd>
+        </a>
+        <a href="#hardware" class="nav-item" data-view="hardware">
+          <span class="nav-icon" data-icon="hard-drives"></span>
+          <span class="nav-label">Диск и железо</span>
+          <kbd class="nav-kbd" translate="no">⌘&nbsp;5</kbd>
+        </a>
+        <a href="#log" class="nav-item" data-view="log">
+          <span class="nav-icon" data-icon="terminal-window"></span>
+          <span class="nav-label">Журнал и откат</span>
+          <kbd class="nav-kbd" translate="no">⌘&nbsp;6</kbd>
+        </a>
+      </nav>
+
+      <div class="rail-footer">
+        <div class="rail-stat-row">
+          <span class="rail-stat-key">ОЗУ / Swap</span>
+          <span class="rail-stat-val mono" id="rail-mem-mini">…</span>
+        </div>
+        <div class="rail-stat-row">
+          <span class="rail-stat-key">SoC M2</span>
+          <span class="rail-stat-val mono" id="rail-temp-mini">…</span>
+        </div>
+        <div class="rail-stat-row">
+          <span class="rail-stat-key">Питание</span>
+          <span class="rail-stat-val mono" id="rail-batt-mini">…</span>
+        </div>
+        <div class="rail-author-bar">
+          <a href="https://github.com/Tsifrokayf/MachTune" data-ext-url="https://github.com/Tsifrokayf/MachTune" class="rail-author-link" translate="no">Tsifrokayf</a>
+          <button type="button" class="rail-donate-btn" data-ext-url="https://pay.cloudtips.ru/p/d783fec6" title="Поддержать разработку на CloudTips">Поддержать</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace-col">
+      <header class="topbar" data-drag-region>
+        <div class="topbar-left">
+          <button
+            type="button"
+            id="btn-menu"
+            class="icon-btn mobile-only"
+            aria-label="Открыть навигацию"
+            aria-expanded="false"
+            aria-controls="app-rail"
+          >
+            <span data-icon="list"></span>
+          </button>
+          <div class="topbar-title-wrap">
+            <h1 id="view-title" class="view-title">Обзор системы</h1>
+            <p id="view-subtitle" class="view-subtitle">Живая телеметрия Apple Silicon, авто-режимы и экономия ресурсов</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="btn-refresh" class="btn btn-secondary">
+            <span data-icon="arrows-clockwise"></span>
+            <span>Обновить</span>
+          </button>
+          <button type="button" id="btn-open-rollback" class="btn btn-ghost" title="Откатить все изменения к снимку">
+            <span data-icon="arrow-counter-clockwise"></span>
+            <span class="hide-sm">Откат</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-scroll" tabindex="-1">
+        <div id="global-error" class="inline-alert inline-alert-danger" role="alert" hidden>
+          <span data-icon="warning"></span>
+          <div class="inline-alert-body">
+            <strong id="global-error-title">Нет связи с системным движком</strong>
+            <p id="global-error-msg">Запустите приложение MachTune.app или локальный сервер разработки.</p>
+          </div>
+          <button type="button" id="btn-retry-conn" class="btn btn-secondary btn-sm">Повторить</button>
+        </div>
+
+        <!-- VIEW 1: OVERVIEW -->
+        <section id="view-overview" class="view-pane" data-view-pane="overview" aria-label="Обзор системы">
+          <div class="shader-strip">
+            <canvas id="telemetry-canvas" class="shader-canvas" width="960" height="140" aria-hidden="true"></canvas>
+            <div class="shader-overlay">
+              <div class="shader-meta">
+                <div class="shader-chip-row">
+                  <span class="metric-pill">
+                    <span class="metric-pill-label">CPU</span>
+                    <span class="metric-pill-val mono" id="sh-cpu">0%</span>
+                  </span>
+                  <span class="metric-pill">
+                    <span class="metric-pill-label">GPU</span>
+                    <span class="metric-pill-val mono" id="sh-gpu">0%</span>
+                  </span>
+                  <span class="metric-pill">
+                    <span class="metric-pill-label">ОЗУ + Swap</span>
+                    <span class="metric-pill-val mono" id="sh-mem">0%</span>
+                  </span>
+                  <span class="metric-pill" id="sh-power-pill">
+                    <span class="metric-pill-label">Батарея</span>
+                    <span class="metric-pill-val mono" id="sh-power">…</span>
+                  </span>
+                  <span class="metric-pill">
+                    <span class="metric-pill-label">SoC</span>
+                    <span class="metric-pill-val mono" id="sh-temp">…</span>
+                  </span>
+                </div>
+                <p class="shader-caption" id="sh-summary">Считывание телеметрии ядра и сопроцессоров…</p>
+              </div>
+              <button
+                type="button"
+                id="btn-shader-toggle"
+                class="btn btn-shader"
+                aria-pressed="false"
+                aria-label="Приостановить визуализацию нагрузки"
+              >
+                <span data-icon="pause"></span>
+                <span>Пауза</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="telemetry-grid" id="overview-metrics">
+            <article class="panel metric-panel">
+              <div class="metric-head">
+                <span class="metric-name">Процессор</span>
+                <span data-icon="cpu"></span>
+              </div>
+              <div class="metric-value mono" id="m-cpu-total"><span class="skel skel-lg"></span></div>
+              <p class="metric-detail mono" id="m-cpu-sub">Загрузка…</p>
+              <svg class="sparkline" id="sp-cpu" viewBox="0 0 160 22" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </article>
+
+            <article class="panel metric-panel">
+              <div class="metric-head">
+                <span class="metric-name">Память и Swap</span>
+                <span data-icon="memory"></span>
+              </div>
+              <div class="metric-value mono" id="m-mem-used"><span class="skel skel-lg"></span></div>
+              <p class="metric-detail mono" id="m-mem-sub">Загрузка…</p>
+              <svg class="sparkline" id="sp-swap" viewBox="0 0 160 22" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </article>
+
+            <article class="panel metric-panel">
+              <div class="metric-head">
+                <span class="metric-name">Графика (Metal)</span>
+                <span data-icon="waveform"></span>
+              </div>
+              <div class="metric-value mono" id="m-gpu-util"><span class="skel skel-lg"></span></div>
+              <p class="metric-detail mono" id="m-gpu-sub">Загрузка…</p>
+              <svg class="sparkline" id="sp-gpu" viewBox="0 0 160 22" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </article>
+
+            <article class="panel metric-panel">
+              <div class="metric-head">
+                <span class="metric-name">Температура и SSD</span>
+                <span data-icon="hard-drives"></span>
+              </div>
+              <div class="metric-value mono" id="m-ssd-written"><span class="skel skel-lg"></span></div>
+              <p class="metric-detail mono" id="m-ssd-sub">Загрузка…</p>
+              <svg class="sparkline" id="sp-temp" viewBox="0 0 160 22" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </article>
+          </div>
+
+          <!-- Focus 8GB Banner Panel -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <div class="finding-title-line">
+                  <h2 class="panel-title">Игровой фокус 8&nbsp;ГБ (пауза фона без закрытия вкладок)</h2>
+                  <span class="status-tag status-neutral mono" id="focus-status-badge">Выключен</span>
+                </div>
+                <p class="panel-desc">Одним кликом ставит выбранные браузеры, мессенджеры и живые обои на <code translate="no">SIGSTOP</code> (0% CPU/GPU), а после игры мгновенно оживляет все окна. Автоматически снимается при выходе.</p>
+              </div>
+              <div class="control-inline">
+                <button type="button" id="btn-focus-8gb" class="btn btn-primary">
+                  <span data-icon="lightning"></span>
+                  <span>Включить фокус</span>
+                </button>
+              </div>
+            </div>
+            <div class="swap-files-strip">
+              <span class="swap-files-label">Приложения в группе паузы:</span>
+              <div id="focus-apps-chips" class="inline-chips"></div>
+            </div>
+          </div>
+
+          <div class="split-layout">
+            <div class="col-stack">
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Профили ускорения</h2>
+                    <p class="panel-desc">Пакетное применение параметров ядра, сети и Eco-режима за один запрос прав.</p>
+                  </div>
+                </div>
+                <div class="row-list">
+                  <div class="action-row" data-preset-row="streaming">
+                    <div class="action-info">
+                      <div class="finding-title-line">
+                        <h3 class="row-title">Стриминг и игры без лагов</h3>
+                        <span class="status-tag status-ok" data-preset-badge="streaming" hidden>Активен</span>
+                      </div>
+                      <p class="row-desc">Выключает <code translate="no">awdl0</code>, включает Eco-паузу живых обоев, расширяет TCP до 8&nbsp;МБ и ставит <code translate="no">delayed_ack=2</code>.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" data-preset="streaming" data-active="0">Применить</button>
+                  </div>
+
+                  <div class="action-row" data-preset-row="ssd_silent">
+                    <div class="action-info">
+                      <div class="finding-title-line">
+                        <h3 class="row-title">Тишина, отклик и ресурс SSD</h3>
+                        <span class="status-tag status-ok" data-preset-badge="ssd_silent" hidden>Активен</span>
+                      </div>
+                      <p class="row-desc">Ускоряет анимации, гасит дизеринг, включает Eco-паузу живых обоев, отключает <code translate="no">powernap</code> и <code translate="no">hibernatemode=0</code>.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" data-preset="ssd_silent" data-active="0">Применить</button>
+                  </div>
+
+                  <div class="action-row" data-preset-row="llm">
+                    <div class="action-info">
+                      <div class="finding-title-line">
+                        <h3 class="row-title">Режим локальных LLM (LM Studio)</h3>
+                        <span class="status-tag status-ok" data-preset-badge="llm" hidden>Активен</span>
+                      </div>
+                      <p class="row-desc">Поднимает <code translate="no">iogpu.wired_limit_mb</code> с безопасным резервом 1,5&nbsp;ГБ под macOS и снимает фоновый I/O-троттлинг.</p>
+                    </div>
+                    <button type="button" class="btn btn-secondary" data-preset="llm" data-active="0">Применить</button>
+                  </div>
+
+                  <div class="action-row">
+                    <div class="action-info">
+                      <h3 class="row-title">Сбросить все параметры ядра в стандарт</h3>
+                      <p class="row-desc">Возвращает <code translate="no">awdl0 up</code>, <code translate="no">iogpu.wired_limit_mb=0</code>, стандартные TCP 4&nbsp;МБ и <code translate="no">pmset</code>.</p>
+                    </div>
+                    <button type="button" class="btn btn-ghost" data-preset="stock_kernel">Сбросить всё</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-header">
+                  <div>
+                    <h2 class="panel-title">Авто-режим и меню-бар</h2>
+                    <p class="panel-desc">Фоновая автоматизация без нагрузки на CPU: следит за играми, живыми обоями и микрофоном.</p>
+                  </div>
+                  <span class="status-tag status-neutral mono" id="watchdog-status-tag">Ожидание</span>
+                </div>
+                <div class="row-list">
+                  <div class="control-row">
+                    <div class="control-meta">
+                      <label for="sw-wp-eco-quick" class="row-title">Умный Eco для Dynamic Wallpaper</label>
+                      <p class="row-desc">Ставит живые обои на паузу (<code translate="no">SIGSTOP</code>, 0% GPU/CPU), пока поверх открыто любое окно или ноутбук от батареи, и оживляет на рабочем столе.</p>
+                    </div>
+                    <input id="sw-wp-eco-quick" type="checkbox" switch class="ui-switch">
+                  </div>
+
+                  <div class="control-row">
+                    <div class="control-meta">
+                      <label for="sw-watchdog" class="row-title">Авто-профиль (Moonlight, Steam Link, LM Studio, игры)</label>
+                      <p class="row-desc">При запуске этих программ автоматически приостанавливает тяжёлый фон и возвращает всё после закрытия.</p>
+                    </div>
+                    <input id="sw-watchdog" type="checkbox" switch class="ui-switch">
+                  </div>
+
+                  <div class="control-row">
+                    <div class="control-meta">
+                      <label for="sw-menubar" class="row-title">Иконка телеметрии в верхнем меню-баре</label>
+                      <p class="row-desc">Показывает живые CPU%, температуру SoC и Swap в строке меню и быстрые переключатели.</p>
+                    </div>
+                    <input id="sw-menubar" type="checkbox" switch class="ui-switch">
+                  </div>
+
+                  <div class="control-row">
+                    <div class="control-meta">
+                      <label for="sw-batt-auto" class="row-title">Авто-профиль «От сети / От батареи»</label>
+                      <p class="row-desc">При отключении зарядки автоматически паузит живые обои и переносит фоновые приложения на 4 E-ядра; от адаптера возвращает полную мощь.</p>
+                    </div>
+                    <input id="sw-batt-auto" type="checkbox" switch class="ui-switch">
+                  </div>
+
+                  <div class="control-row">
+                    <div class="control-meta">
+                      <label for="sw-launch-login" class="row-title">Запускать скрыто в меню-баре при входе в macOS</label>
+                      <p class="row-desc">Создаёт пользовательский <code translate="no">LaunchAgent</code>, чтобы Smart Eco, HFP Guard и удержание <code translate="no">enableDither=No</code> работали после перезагрузки.</p>
+                    </div>
+                    <input id="sw-launch-login" type="checkbox" switch class="ui-switch">
+                  </div>
+
+                  <details class="expert-details">
+                    <summary class="expert-summary">
+                      <span>Конструктор правил Auto-Watchdog</span>
+                      <span class="status-tag status-neutral mono" id="wd-rules-count">…</span>
+                    </summary>
+                    <div class="expert-body">
+                      <div class="expert-actions">
+                        <span class="swap-files-label">Приложения-триггеры (нажмите ×, чтобы убрать):</span>
+                        <button type="button" id="btn-wd-pick-app" class="btn btn-secondary btn-sm">Добавить .app…</button>
+                      </div>
+                      <div id="wd-apps-chips" class="inline-chips"></div>
+                      <div class="wd-actions-grid">
+                        <label class="cache-check-label"><input type="checkbox" id="chk-wd-wp"> <span>Пауза живых обоев</span></label>
+                        <label class="cache-check-label"><input type="checkbox" id="chk-wd-focus"> <span>Включать фокус 8&nbsp;ГБ</span></label>
+                        <label class="cache-check-label"><input type="checkbox" id="chk-wd-hud"> <span>Включать Metal HUD</span></label>
+                        <label class="cache-check-label"><input type="checkbox" id="chk-wd-caff"> <span>Не засыпать (Caffeinate)</span></label>
+                      </div>
+                    </div>
+                  </details>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Что прямо сейчас тормозит Mac</h2>
+                  <p class="panel-desc">Живой анализ нагрузки на 8&nbsp;ГБ ОЗУ, GPU и фоновые агенты. Список ставится на паузу при наведении курсора.</p>
+                </div>
+                <button type="button" id="btn-pin-findings" class="btn btn-ghost btn-sm" aria-pressed="false" title="Остановить автообновление этого списка">Зафиксировать</button>
+              </div>
+              <div id="findings-list" class="row-list">
+                <div class="finding-skeleton">
+                  <span class="skel skel-md"></span>
+                  <span class="skel skel-sm"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: DISPLAY, AUDIO & UI -->
+        <section id="view-display" class="view-pane" data-view-pane="display" aria-label="Экран, звук и отклик" hidden>
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Масштаб HiDPI, матрица и Metal HUD</h2>
+                <p class="panel-desc">Прямое управление CoreGraphics, регистром <code translate="no">AppleCLCD2</code> и игровым оверлеем Apple Metal без прав root.</p>
+              </div>
+              <span class="mono-badge" id="disp-current-badge" translate="no">…</span>
+            </div>
+
+            <div class="row-list">
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="select-display-mode" class="row-title">Разрешение и масштаб HiDPI</label>
+                  <p class="row-desc"><code translate="no">1280×832</code> рендерится 1:1 (2560×1664). <code translate="no">1500×975</code> даёт больше пространства через буфер 3000×1950.</p>
+                </div>
+                <div class="control-inline">
+                  <select id="select-display-mode" class="select-control" aria-label="Разрешение встроенного экрана">
+                    <option value="">Загрузка режимов…</option>
+                  </select>
+                  <button type="button" id="btn-apply-display" class="btn btn-primary">Переключить</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <div class="finding-title-line">
+                    <label for="sw-dither" class="row-title">Аппаратный дизеринг матрицы (<code translate="no">enableDither</code>)</label>
+                    <span class="status-tag mono" id="dither-ioreg-badge">…</span>
+                  </div>
+                  <p class="row-desc">Тумблер управляет временным мерцанием FRC в <code translate="no">AppleCLCD2</code>. В выключенном состоянии MachTune подтверждает <code translate="no">enableDither=No</code> в IORegistry и удерживает его после сна.</p>
+                </div>
+                <div class="switch-wrap">
+                  <span class="switch-state mono" id="lbl-dither">…</span>
+                  <input id="sw-dither" type="checkbox" switch class="ui-switch">
+                </div>
+              </div>
+
+              <details class="expert-details">
+                <summary class="expert-summary">
+                  <span>Проверить глазами: тест-градиент 8-bit vs FRC</span>
+                  <span class="status-tag status-neutral mono" id="dither-test-state" translate="no">AppleCLCD2</span>
+                </summary>
+                <div class="expert-body">
+                  <div class="dither-test-bars" aria-label="Тёмно-серый тест-градиент для проверки FRC">
+                    <div class="dither-bar dither-bar-dark"></div>
+                    <div class="dither-bar dither-bar-mid"></div>
+                  </div>
+                  <div class="expert-actions">
+                    <p class="row-desc">На тёмном градиенте при <strong>FRC выключен</strong> видны едва заметные вертикальные ступеньки 8-bit, при <strong>FRC активен</strong> переходы размываются.</p>
+                    <button type="button" id="btn-toggle-dither-test" class="btn btn-secondary btn-sm">Переключить FRC</button>
+                  </div>
+                </div>
+              </details>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="sw-metal-hud" class="row-title">Глобальный Metal Performance HUD (<code translate="no">MTL_HUD_ENABLED=1</code>)</label>
+                  <p class="row-desc">Официальный оверлей Apple поверх любых новых Metal-игр и 3D-приложений: FPS, время кадра, загрузка GPU и VRAM.</p>
+                </div>
+                <input id="sw-metal-hud" type="checkbox" switch class="ui-switch">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <h3 class="row-title">Частота обновления встроенной панели</h3>
+                  <p class="row-desc">Фиксированные 60&nbsp;Гц в подписанной прошивке DCP и TCON Parade DP855. Разгон Гц возможен только для внешнего монитора через BetterDisplay.</p>
+                </div>
+                <span class="status-tag status-neutral mono" translate="no">60.0&nbsp;Гц (DCP Lock)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="split-layout">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Ускорение анимаций и отклика macOS</h2>
+                  <p class="panel-desc">Ключи <code translate="no">defaults</code> с сохранением вашего <code translate="no">autohide-delay</code> для Dock.</p>
+                </div>
+              </div>
+              <div class="row-list">
+                <div class="control-row">
+                  <div class="control-meta">
+                    <label for="sw-fast-dock" class="row-title">Быстрый Dock и Mission Control</label>
+                    <p class="row-desc">Анимация 100-120&nbsp;мс, сворачивание <code translate="no">scale</code>, без прыжков иконок.</p>
+                  </div>
+                  <input id="sw-fast-dock" type="checkbox" switch class="ui-switch">
+                </div>
+
+                <div class="control-row">
+                  <div class="control-meta">
+                    <label for="sw-fast-windows" class="row-title">Мгновенные окна и Finder</label>
+                    <p class="row-desc">Отключает задержки открытия окон и анимации папок Finder.</p>
+                  </div>
+                  <input id="sw-fast-windows" type="checkbox" switch class="ui-switch">
+                </div>
+
+                <div class="control-row">
+                  <div class="control-meta">
+                    <label for="sw-fast-kb" class="row-title">Быстрый повтор клавиш (<code translate="no">KeyRepeat=1</code>)</label>
+                    <p class="row-desc">Повтор 15&nbsp;мс, начальная задержка 180&nbsp;мс.</p>
+                  </div>
+                  <input id="sw-fast-kb" type="checkbox" switch class="ui-switch">
+                </div>
+
+                <div class="control-row">
+                  <div class="control-meta">
+                    <label for="sw-crisp-fonts" class="row-title">Чёткие шрифты (<code translate="no">AppleFontSmoothing=0</code>)</label>
+                    <p class="row-desc">Убирает искусственное утолщение шрифтов на Retina.</p>
+                  </div>
+                  <input id="sw-crisp-fonts" type="checkbox" switch class="ui-switch">
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Звук и защита Bluetooth (CoreAudio)</h2>
+                  <p class="panel-desc">Не даёт macOS сбрасывать Galaxy Buds / OnePlus Buds в глухой моно-режим HFP 8&nbsp;кГц при захвате микрофона.</p>
+                </div>
+                <span class="status-tag status-neutral" id="audio-bt-badge">…</span>
+              </div>
+              <div class="row-list">
+                <div class="control-row">
+                  <div class="control-meta">
+                    <label for="sw-hfp-guard" class="row-title">Авто-защита Bluetooth от сброса в HFP</label>
+                    <p class="row-desc">Автоматически возвращает ввод звука на встроенный микрофон MacBook Air, сохраняя стерео AAC в наушниках.</p>
+                  </div>
+                  <input id="sw-hfp-guard" type="checkbox" switch class="ui-switch">
+                </div>
+
+                <div class="control-row control-stack">
+                  <div class="control-meta">
+                    <label for="select-audio-in" class="row-title">Текущий микрофон по умолчанию</label>
+                    <p class="row-desc">Выход сейчас: <span id="audio-cur-out" class="mono">…</span></p>
+                  </div>
+                  <select id="select-audio-in" class="select-control select-full" aria-label="Микрофон по умолчанию"></select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Mouse Tuning & macOS Quarantine Utility -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Игровая мышь и утилиты macOS</h2>
+                <p class="panel-desc">Линейный ввод мыши для игр и стриминга (<code translate="no">defaults</code>) и снятие карантина со скачанных приложений.</p>
+              </div>
+            </div>
+            <div class="row-list">
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="sw-mouse-linear" class="row-title">Линейная мышь без акселерации (<code translate="no">com.apple.mouse.linear</code>)</label>
+                  <p class="row-desc">Убирает кривую ускорения курсора macOS для точного прицеливания в играх, Moonlight и Steam Link.</p>
+                </div>
+                <input id="sw-mouse-linear" type="checkbox" switch class="ui-switch">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="range-mouse-scale" class="row-title">Скорость указателя мыши (<code translate="no">com.apple.mouse.scaling</code>)</label>
+                  <p class="row-desc">Точный коэффициент чувствительности от 0,2 до 5,0 (применяется после переподключения мыши).</p>
+                </div>
+                <div class="range-control">
+                  <input id="range-mouse-scale" type="range" min="0.2" max="5.0" step="0.1" value="1.0">
+                  <output for="range-mouse-scale" id="out-mouse-scale" class="mono range-output">1,0</output>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="sw-natural-scroll" class="row-title">Естественная прокрутка (<code translate="no">swipescrolldirection</code>)</label>
+                  <p class="row-desc">Глобальное направление прокрутки контента (выключите для классического скролла колёсиком).</p>
+                </div>
+                <input id="sw-natural-scroll" type="checkbox" switch class="ui-switch">
+              </div>
+
+              <div class="action-row">
+                <div class="action-info">
+                  <h3 class="row-title">Снять карантин macOS со скачанного приложения</h3>
+                  <p class="row-desc">Выполняет <code translate="no">xattr -dr com.apple.quarantine</code> для выбранного <code translate="no">.app</code>, когда macOS пишет «файл повреждён».</p>
+                </div>
+                <button type="button" id="btn-remove-quarantine" class="btn btn-secondary">
+                  <span data-icon="lock-open"></span>
+                  <span>Выбрать .app…</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: SWAP, ECO MODE, PROCESSES & STARTUP -->
+        <section id="view-startup" class="view-pane" data-view-pane="startup" aria-label="Swap, Eco и фоновые процессы" hidden>
+          <!-- Swap & RAM Compressor Panel -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Swap, RAM-компрессор и очистка кэша ОЗУ</h2>
+                <p class="panel-desc">Живое состояние файлов подкачки в <code translate="no">/System/Volumes/VM/</code>, скорость сброса на SSD и подготовка памяти.</p>
+              </div>
+              <button type="button" id="btn-run-purge" class="btn btn-primary">
+                <span data-icon="broom"></span>
+                <span>Подготовить ОЗУ (purge)</span>
+              </button>
+            </div>
+
+            <div class="swap-metrics-bar">
+              <div class="swap-stat">
+                <span class="swap-stat-k">Использовано Swap</span>
+                <span class="swap-stat-v mono" id="swp-used">…</span>
+              </div>
+              <div class="swap-stat">
+                <span class="swap-stat-k">Скорость записи</span>
+                <span class="swap-stat-v mono" id="swp-rate">…</span>
+              </div>
+              <div class="swap-stat">
+                <span class="swap-stat-k">Сжатие ОЗУ</span>
+                <span class="swap-stat-v mono" id="swp-ratio">…</span>
+              </div>
+              <div class="swap-stat">
+                <span class="swap-stat-k">Режим компрессора</span>
+                <span class="swap-stat-v mono" id="swp-mode">…</span>
+              </div>
+            </div>
+
+            <div class="swap-files-strip">
+              <span class="swap-files-label">Активные сегменты <code translate="no">/System/Volumes/VM/</code>:</span>
+              <div id="swap-files-chips" class="inline-chips"></div>
+            </div>
+
+            <details class="expert-details">
+              <summary class="expert-summary">
+                <span>Экспертная настройка <code translate="no">nvram boot-args</code> (<code translate="no">vm_compressor=2</code>)</span>
+                <span class="status-tag status-warn">Риск на 8&nbsp;ГБ ОЗУ</span>
+              </summary>
+              <div class="expert-body">
+                <p class="row-desc">
+                  По умолчанию macOS использует <code translate="no">vm.compressor.mode=4</code> (компрессия в ОЗУ + сброс на SSD). Флаг <code translate="no">vm_compressor=2</code> пытается удержать страницы в компрессоре без активного свопа (работает только при выключенном SIP после перезагрузки, на macOS 26 ядро может игнорировать часть флагов). Внимание: при нехватке 8&nbsp;ГБ ОЗУ без свопа система будет жёстко закрывать приложения (Jetsam).
+                </p>
+                <div class="expert-actions">
+                  <span class="mono-badge" id="swp-bootargs-badge" translate="no">boot-args: (пусто)</span>
+                  <div class="control-inline">
+                    <button type="button" id="btn-vmcomp-2" class="btn btn-secondary btn-sm">Записать vm_compressor=2</button>
+                    <button type="button" id="btn-vmcomp-4" class="btn btn-ghost btn-sm">Вернуть стандарт (4)</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- Smart Eco Mode for Apps -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Экономный режим (Smart Eco) для приложений</h2>
+                <p class="panel-desc">Живые обои (<code translate="no">Dynamic Wallpaper</code>) ставятся на паузу <code translate="no">SIGSTOP</code> (0% GPU/CPU), пока перекрыты окнами; остальные приложения в Eco автоматически уходят на 4 энергоэффективных E-ядра в фоне и возвращают полную мощь при фокусе.</p>
+              </div>
+              <button type="button" id="btn-unfreeze-all" class="btn btn-secondary btn-sm">Разморозить все</button>
+            </div>
+            <div id="eco-apps-grid" class="eco-grid">
+              <div class="empty-cell">Сканирование открытых приложений…</div>
+            </div>
+          </div>
+
+          <!-- Live Process Control Table (E-cores / Freeze / Close) -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Процессы: E-ядра, заморозка и закрытие</h2>
+                <p class="panel-desc">Кнопка <strong>E-ядра</strong> переносит процесс на Efficiency-ядра (<code translate="no">taskpolicy -b</code>), <strong>Пауза</strong> замораживает его без закрытия окон (<code translate="no">SIGSTOP</code>, автоматически снимается при выходе из MachTune).</p>
+              </div>
+              <div class="toolbar-cluster">
+                <div class="seg-control" id="proc-sort-seg" role="tablist" aria-label="Сортировка процессов">
+                  <div class="seg-base">
+                    <button type="button" role="tab" aria-selected="true" class="seg-btn" data-sort="rss">По ОЗУ</button>
+                    <button type="button" role="tab" aria-selected="false" class="seg-btn" data-sort="cpu">По CPU</button>
+                  </div>
+                  <div class="seg-active-layer" aria-hidden="true">
+                    <span class="seg-btn">По ОЗУ</span>
+                    <span class="seg-btn">По CPU</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Процесс</th>
+                    <th scope="col" class="num-col">PID</th>
+                    <th scope="col" class="num-col">ОЗУ</th>
+                    <th scope="col" class="num-col">CPU</th>
+                    <th scope="col" class="act-col">Режим и действие</th>
+                  </tr>
+                </thead>
+                <tbody id="proc-tbody">
+                  <tr><td colspan="5" class="empty-cell">Загрузка процессов…</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Apple Background Daemons Throttler -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Фоновые службы Apple (<code translate="no">photoanalysisd</code>, <code translate="no">mediaanalysisd</code>, <code translate="no">mds_stores</code>)</h2>
+                <p class="panel-desc">Не отключает и не ломает системные службы, а безопасно переводит их на E-ядра (<code translate="no">taskpolicy -b + nice 20</code>), когда они начинают греть M2.</p>
+              </div>
+              <button type="button" id="btn-throttle-apple" class="btn btn-secondary btn-sm">Приглушить на E-ядра</button>
+            </div>
+            <div id="apple-daemons-list" class="row-list">
+              <div class="empty-cell">Проверка фоновых служб Apple…</div>
+            </div>
+          </div>
+
+          <!-- LaunchAgents & LaunchDaemons -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Автозагрузка: LaunchAgents и LaunchDaemons</h2>
+                <p class="panel-desc">Отключённые файлы переносятся в резервную папку MachTune для мгновенного возврата.</p>
+              </div>
+              <button type="button" id="btn-disable-recommended" class="btn btn-primary">
+                <span data-icon="broom"></span>
+                <span>Отключить лишнее (<span id="rec-count">0</span>)</span>
+              </button>
+            </div>
+
+            <div class="filter-bar">
+              <div class="search-field">
+                <label for="agent-search" class="sr-only">Поиск по имени фонового агента</label>
+                <span data-icon="magnifying-glass"></span>
+                <input id="agent-search" type="search" name="agent_filter" autocomplete="off" spellcheck="false" placeholder="Фильтр: adobe, ccleaner, google…">
+              </div>
+              <div class="filter-chips" role="group" aria-label="Фильтр агентов">
+                <button type="button" class="chip-btn is-active" data-agent-filter="recommended">Рекомендуемые</button>
+                <button type="button" class="chip-btn" data-agent-filter="all">Все</button>
+                <button type="button" class="chip-btn" data-agent-filter="disabled">Отключённые</button>
+              </div>
+            </div>
+
+            <div id="agents-list" class="row-list">
+              <div class="empty-cell">Сканирование автозагрузки…</div>
+            </div>
+          </div>
+
+          <div class="split-layout">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Системные расширения (DriverKit / VPN)</h2>
+                  <p class="panel-desc">Несколько активных VPN-расширений одновременно увеличивают задержку сети.</p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" data-open-settings="extensions">Открыть в macOS</button>
+              </div>
+              <div id="sysext-list" class="row-list"></div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Неактивные kext в /Library/Extensions</h2>
+                  <p class="panel-desc">Старые драйверы ядра, не загруженные на ARM64.</p>
+                </div>
+              </div>
+              <div id="kext-list" class="row-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: NETWORK, DNS, POWER & KERNEL -->
+        <section id="view-network" class="view-pane" data-view-pane="network" aria-label="Сеть, ядро и питание" hidden>
+          <!-- AWDL + Jitter Ping -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Wi-Fi и подавление джиттера (<code translate="no">awdl0</code>)</h2>
+                <p class="panel-desc">AirDrop/Handoff переключает радиоканал на 50-100&nbsp;мс. Отключите на время игр или стриминга и проверьте пинг.</p>
+              </div>
+              <span class="status-tag mono" id="awdl-badge" translate="no">…</span>
+            </div>
+
+            <div class="row-list">
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="sw-awdl" class="row-title">Интерфейс <code translate="no">awdl0</code> (AirDrop, Handoff, Sidecar)</label>
+                  <p class="row-desc">Убирает периодические фризы в Moonlight, Steam Link и Virtual Desktop.</p>
+                </div>
+                <input id="sw-awdl" type="checkbox" switch class="ui-switch">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="input-ping-host" class="row-title">Замер стабильности пинга до роутера</label>
+                  <p class="row-desc">Серия из 8 ICMP-пакетов с шагом 200&nbsp;мс и расчётом джиттера.</p>
+                </div>
+                <div class="control-inline">
+                  <input id="input-ping-host" type="text" name="ping_host" class="text-input mono" autocomplete="off" spellcheck="false" value="192.168.1.1" placeholder="192.168.1.1…">
+                  <button type="button" id="btn-run-ping" class="btn btn-secondary">Замерить</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="ping-result" class="ping-strip" hidden>
+              <div class="ping-numbers">
+                <div><span class="ping-label">Мин</span><span class="ping-val mono" id="p-min">-</span></div>
+                <div><span class="ping-label">Средний</span><span class="ping-val mono" id="p-avg">-</span></div>
+                <div><span class="ping-label">Макс</span><span class="ping-val mono" id="p-max">-</span></div>
+                <div><span class="ping-label">Джиттер</span><span class="ping-val mono" id="p-jit">-</span></div>
+              </div>
+              <div class="ping-bars" id="ping-bars" aria-label="График задержки пакетов"></div>
+            </div>
+          </div>
+
+          <!-- DNS & VPN Tunnels + Power/Caffeinate -->
+          <div class="split-layout">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">DNS-пресеты и VPN-туннели (<code translate="no">utun*</code>)</h2>
+                  <p class="panel-desc" id="dns-current-summary">Чтение DNS и сетевых туннелей…</p>
+                </div>
+                <button type="button" id="btn-flush-dns" class="btn btn-secondary btn-sm">Сбросить кэш</button>
+              </div>
+              <div class="row-list">
+                <div class="control-row control-stack">
+                  <div class="control-meta">
+                    <span class="row-title">Быстрый выбор DNS для Wi-Fi</span>
+                    <p class="row-desc">Меняет DNS-серверы интерфейса Wi-Fi и сразу перезагружает <code translate="no">mDNSResponder</code>.</p>
+                  </div>
+                  <div class="filter-chips">
+                    <button type="button" class="chip-btn" data-dns-preset="auto">Авто (DHCP)</button>
+                    <button type="button" class="chip-btn" data-dns-preset="cloudflare">Cloudflare</button>
+                    <button type="button" class="chip-btn" data-dns-preset="quad9">Quad9</button>
+                    <button type="button" class="chip-btn" data-dns-preset="google">Google</button>
+                    <button type="button" class="chip-btn" data-dns-preset="yandex">Яндекс</button>
+                  </div>
+                </div>
+
+                <div class="control-row">
+                  <div class="control-meta">
+                    <span class="row-title">Тест задержки DNS-провайдеров</span>
+                    <p class="row-desc">Сравнивает реальный пинг до 1.1.1.1, 8.8.8.8, 9.9.9.9 и 77.88.8.8.</p>
+                  </div>
+                  <button type="button" id="btn-bench-dns" class="btn btn-secondary btn-sm">Проверить</button>
+                </div>
+                <div id="dns-bench-out" class="dns-bench-strip" hidden></div>
+
+                <div class="control-row control-stack">
+                  <span class="row-title">Активные VPN / TUN-интерфейсы</span>
+                  <div id="utun-list" class="inline-chips"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Питание, ваттметр и «Не засыпать»</h2>
+                  <p class="panel-desc">Потребление энергии из <code translate="no">AppleSmartBattery</code> и встроенный <code translate="no">caffeinate</code> (заменяет Theine).</p>
+                </div>
+                <span class="status-tag status-neutral mono" id="caff-status-badge">Сон обычный</span>
+              </div>
+              <div class="row-list">
+                <div class="watt-strip">
+                  <div>
+                    <span class="ping-label" id="w-batt-label">Батарея</span>
+                    <span class="ping-val mono" id="w-batt">…</span>
+                  </div>
+                  <div>
+                    <span class="ping-label">Адаптер PD</span>
+                    <span class="ping-val mono" id="w-adapter">…</span>
+                  </div>
+                  <div>
+                    <span class="ping-label">Температура</span>
+                    <span class="ping-val mono" id="w-temp">…</span>
+                  </div>
+                </div>
+
+                <div class="control-row control-stack">
+                  <div class="control-meta">
+                    <span class="row-title">Режим «Не засыпать» (<code translate="no">caffeinate -d -i</code>)</span>
+                    <p class="row-desc">Запрещает сон экрана и системы во время долгих закачек, рендера или сборок.</p>
+                  </div>
+                  <div class="filter-chips">
+                    <button type="button" class="chip-btn" data-caff-min="-1">Выкл</button>
+                    <button type="button" class="chip-btn" data-caff-min="30">30&nbsp;мин</button>
+                    <button type="button" class="chip-btn" data-caff-min="60">1&nbsp;час</button>
+                    <button type="button" class="chip-btn" data-caff-min="120">2&nbsp;часа</button>
+                    <button type="button" class="chip-btn" data-caff-min="0">Бессрочно</button>
+                  </div>
+                </div>
+
+                <div class="control-row">
+                  <div class="control-meta">
+                    <label for="sw-lpm" class="row-title">Энергосбережение macOS (<code translate="no">lowpowermode</code>)</label>
+                    <p class="row-desc">Снижает пиковую частоту P-ядер и нагрев корпуса на батарее.</p>
+                  </div>
+                  <input id="sw-lpm" type="checkbox" switch class="ui-switch">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wi-Fi CoreWLAN Radio Diagnostics & Listening Ports -->
+          <div class="split-layout">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Радиодиагностика Wi-Fi (<code translate="no">CoreWLAN</code>)</h2>
+                  <p class="panel-desc" id="wifi-phy-desc">Чтение канала и параметров сигнала…</p>
+                </div>
+                <span class="status-tag status-neutral" id="wifi-quality-badge">…</span>
+              </div>
+              <div class="swap-metrics-bar wifi-metrics-bar">
+                <div class="swap-stat">
+                  <span class="swap-stat-k">Сигнал / Шум</span>
+                  <span class="swap-stat-v mono" id="wf-rssi">…</span>
+                </div>
+                <div class="swap-stat">
+                  <span class="swap-stat-k">SNR (запас)</span>
+                  <span class="swap-stat-v mono" id="wf-snr">…</span>
+                </div>
+                <div class="swap-stat">
+                  <span class="swap-stat-k">Канал / Ширина</span>
+                  <span class="swap-stat-v mono" id="wf-chan">…</span>
+                </div>
+                <div class="swap-stat">
+                  <span class="swap-stat-k">Скорость линка</span>
+                  <span class="swap-stat-v mono" id="wf-tx">…</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Открытые локальные TCP-порты (<code translate="no">LISTEN</code>)</h2>
+                  <p class="panel-desc">Процессы, слушающие локальные порты. Пользовательские серверы можно закрыть в 1 клик.</p>
+                </div>
+                <span class="status-tag status-neutral mono" id="ports-count-badge">0</span>
+              </div>
+              <div id="ports-list" class="row-list ports-scroll">
+                <div class="empty-cell">Сканирование портов…</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Batched Kernel & Power Form -->
+          <form id="kernel-form" class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Параметры ядра (<code translate="no">sysctl</code>), GPU и сна (<code translate="no">pmset</code>)</h2>
+                <p class="panel-desc">Все параметры ниже применяются одним пакетом с единственным запросом пароля администратора.</p>
+              </div>
+              <button type="submit" id="btn-apply-kernel" class="btn btn-primary">Применить пакет</button>
+            </div>
+
+            <div class="row-list">
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="range-gpu-wired" class="row-title">Лимит видеопамяти GPU (<code translate="no">iogpu.wired_limit_mb</code>)</label>
+                  <p class="row-desc">0 = авто. Повышение до 5,5-6,5&nbsp;ГБ нужно только на время запуска тяжёлых LLM в LM Studio.</p>
+                </div>
+                <div class="range-control">
+                  <input id="range-gpu-wired" name="gpuWiredLimitMB" type="range" min="0" max="6656" step="256" value="0">
+                  <output for="range-gpu-wired" id="out-gpu-wired" class="mono range-output">Авто (0)</output>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="sw-lowpri" class="row-title">Снять троттлинг фонового I/O (<code translate="no">debug.lowpri_throttle_enabled=0</code>)</label>
+                  <p class="row-desc">Ускоряет Time Machine, индексацию Spotlight и крупные копирования на SSD.</p>
+                </div>
+                <input id="sw-lowpri" name="unlockLowpri" type="checkbox" switch class="ui-switch">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="select-tcp-buf" class="row-title">Максимальные буферы TCP (<code translate="no">autorcvbufmax / autosndbufmax</code>)</label>
+                  <p class="row-desc">По умолчанию 4&nbsp;МБ. 8-16&nbsp;МБ помогают на локальном стриминге и торрентах.</p>
+                </div>
+                <select id="select-tcp-buf" name="tcpBufBytes" class="select-control">
+                  <option value="4194304">4&nbsp;МБ (стандарт macOS)</option>
+                  <option value="8388608">8&nbsp;МБ (стриминг / локальная сеть)</option>
+                  <option value="16777216">16&nbsp;МБ (высокая пропускная способность)</option>
+                </select>
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="select-dack" class="row-title">Режим TCP Delayed ACK (<code translate="no">net.inet.tcp.delayed_ack</code>)</label>
+                  <p class="row-desc">3 = адаптивный стандарт, 2 = баланс отклика, 0 = немедленный ACK.</p>
+                </div>
+                <select id="select-dack" name="tcpDelayedAck" class="select-control">
+                  <option value="3">3 (адаптивный стандарт)</option>
+                  <option value="2">2 (баланс отклика)</option>
+                  <option value="0">0 (без задержки)</option>
+                </select>
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="sw-powernap" class="row-title">Отключить Power Nap и фоновую сеть во сне (<code translate="no">pmset</code>)</label>
+                  <p class="row-desc">Убирает пробуждения во сне (<code translate="no">powernap=0</code>, <code translate="no">tcpkeepalive=0</code>).</p>
+                </div>
+                <input id="sw-powernap" name="disableSleepWake" type="checkbox" switch class="ui-switch">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <label for="sw-hib" class="row-title">Не писать образ ОЗУ на SSD при сне (<code translate="no">hibernatemode=0</code>)</label>
+                  <p class="row-desc">Снижает износ накопителя и ускоряет засыпание. При разряде до 0% несохранённые данные потеряются.</p>
+                </div>
+                <input id="sw-hib" name="disableHibernate" type="checkbox" switch class="ui-switch">
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- VIEW 5: STORAGE, SENSORS, SMART & HONEST LIMITS -->
+        <section id="view-hardware" class="view-pane" data-view-pane="hardware" aria-label="Диск, датчики и железо" hidden>
+          <!-- M2 Thermal Monitor & NVMe SMART -->
+          <div class="split-layout">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Тепловой монитор M2 (датчики <code translate="no">IOHID</code>)</h2>
+                  <p class="panel-desc">Прямое чтение внутренних термодатчиков SoC, NAND и батареи без прав root.</p>
+                </div>
+                <span class="status-tag status-ok" id="therm-state-badge">Норма</span>
+              </div>
+              <div class="swap-metrics-bar">
+                <div class="swap-stat">
+                  <span class="swap-stat-k">SoC M2 (пик)</span>
+                  <span class="swap-stat-v mono" id="t-soc-max">…</span>
+                </div>
+                <div class="swap-stat">
+                  <span class="swap-stat-k">SSD NAND</span>
+                  <span class="swap-stat-v mono" id="t-nand">…</span>
+                </div>
+                <div class="swap-stat">
+                  <span class="swap-stat-k">Батарея</span>
+                  <span class="swap-stat-v mono" id="t-batt">…</span>
+                </div>
+                <div class="swap-stat">
+                  <span class="swap-stat-k">Корпус / Плата</span>
+                  <span class="swap-stat-v mono" id="t-case">…</span>
+                </div>
+              </div>
+              <details class="expert-details">
+                <summary class="expert-summary">
+                  <span>Подробный список аппаратных датчиков</span>
+                  <span class="status-tag status-neutral mono" id="t-sensor-count">0</span>
+                </summary>
+                <div id="thermal-sensors-list" class="dns-bench-strip"></div>
+              </details>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Ресурс SSD (NVMe S.M.A.R.T.)</h2>
+                  <p class="panel-desc">Нативное чтение <code translate="no">IONVMeSMARTInterface</code> без сторонних утилит.</p>
+                </div>
+                <span class="status-tag status-ok mono" id="smart-health-badge">…</span>
+              </div>
+              <dl id="smart-specs" class="spec-dl">
+                <div class="empty-cell">Чтение S.M.A.R.T. контроллера SSD…</div>
+              </dl>
+            </div>
+          </div>
+
+          <!-- Storage Caches & Spotlight -->
+          <div class="split-layout">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Очистка кэшей, установщиков и снимков APFS</h2>
+                  <p class="panel-desc">Кэши браузеров/dev-инструментов и старые <code translate="no">.dmg/.pkg</code> в Загрузках (переносятся в Корзину).</p>
+                </div>
+                <button type="button" id="btn-clean-caches" class="btn btn-primary btn-sm">Очистить выбранное</button>
+              </div>
+              <div id="cache-list" class="row-list">
+                <div class="empty-cell">Подсчёт размеров кэшей…</div>
+              </div>
+              <div class="control-row border-top-row">
+                <div class="control-meta">
+                  <span class="row-title">Локальные снимки Time Machine (APFS)</span>
+                  <p class="row-desc" id="snap-count-desc">Проверка снимков…</p>
+                </div>
+                <button type="button" id="btn-thin-snaps" class="btn btn-secondary btn-sm">Очистить снимки</button>
+              </div>
+              <div id="heavy-folders-wrap" class="border-top-row" hidden>
+                <div class="panel-header">
+                  <div>
+                    <h3 class="panel-title">Крупные папки (LLM-модели, PlayCover, архивы)</h3>
+                    <p class="panel-desc">Только обзор занимаемого места: открывайте в Finder, чтобы удалить вручную ненужное.</p>
+                  </div>
+                </div>
+                <div id="heavy-folders-list" class="row-list"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Управление индексацией Spotlight</h2>
+                  <p class="panel-desc">Исключите папки с проектами и загрузками через <code translate="no">.metadata_never_index</code>, чтобы <code translate="no">mds_stores</code> не грузил SSD.</p>
+                </div>
+                <button type="button" id="btn-pick-spot-folder" class="btn btn-secondary btn-sm">Выбрать папку…</button>
+              </div>
+              <div class="row-list">
+                <div class="control-row">
+                  <div class="control-meta">
+                    <label for="sw-spotlight-global" class="row-title">Глобальная индексация Spotlight (<code translate="no">mdutil</code>)</label>
+                    <p class="row-desc">Полное отключение останавливает поиск Spotlight по всему диску <code translate="no">/</code>.</p>
+                  </div>
+                  <input id="sw-spotlight-global" type="checkbox" switch class="ui-switch">
+                </div>
+              </div>
+              <div id="spotlight-folders-list" class="row-list border-top-row"></div>
+            </div>
+          </div>
+
+          <!-- Hardware Passport & Security -->
+          <div class="split-layout">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Паспорт оборудования</h2>
+                  <p class="panel-desc">Реальные данные из IOKit, sysctl и контроллера питания.</p>
+                </div>
+              </div>
+              <dl id="hw-specs" class="spec-dl"></dl>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Безопасность и целостность</h2>
+                  <p class="panel-desc">Статус механизмов защиты ядра и файловой системы.</p>
+                </div>
+              </div>
+              <div id="sec-list" class="row-list"></div>
+            </div>
+          </div>
+
+          <!-- Honest Limits Matrix -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Честная карта ограничений Apple Silicon</h2>
+                <p class="panel-desc">Что реально поддаётся настройке софтом, а что жёстко закрыто подписанной прошивкой.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Подсистема</th>
+                    <th scope="col">Статус модификации</th>
+                    <th scope="col">Причина и реальная альтернатива</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>CPU / GPU частоты и вольтаж</strong></td>
+                    <td><span class="status-tag status-danger">Заблокировано</span></td>
+                    <td>DVFS-таблицы зашиты в подписанных контроллерах <code translate="no">PMGR</code> и <code translate="no">CLPC</code>. Реальный буст +15-25% на безвентиляторном Air M2 даёт только термопрокладка 1.0-1.5&nbsp;мм на экран SoC.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Встроенный экран (60&nbsp;Гц)</strong></td>
+                    <td><span class="status-tag status-danger">Заблокировано</span></td>
+                    <td>Сопроцессор <code translate="no">DCP</code> и TCON <code translate="no">Parade DP855</code> (<code translate="no">security-level=3</code>) имеют один тайминг 60&nbsp;Гц. Программно управляется HiDPI и дизеринг <code translate="no">enableDither</code>.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Внешний монитор (EDID / Гц)</strong></td>
+                    <td><span class="status-tag status-ok">Доступно</span></td>
+                    <td>Через <code translate="no">IOAVServiceSetVirtualEDIDMode</code> (BetterDisplay) работает инъекция EDID, RGB 4:4:4 и разгон герцовки внешних экранов.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Wi-Fi 160&nbsp;МГц / 6&nbsp;ГГц</strong></td>
+                    <td><span class="status-tag status-danger">Ограничение чипа</span></td>
+                    <td>Чип <code translate="no">Broadcom BCM4387</code> аппаратно ограничен 80&nbsp;МГц Wi-Fi 6. Программно стабилизируется пинг через <code translate="no">awdl0</code>, DNS и TCP.</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Память, Swap и Eco-режим</strong></td>
+                    <td><span class="status-tag status-ok">Главный буст</span></td>
+                    <td>Перенос фона на 4 E-ядра (<code translate="no">taskpolicy</code>), авто-пауза живых обоев (<code translate="no">SIGSTOP</code>), очистка автозагрузки и контроль кэшей дают максимальный эффект на 8&nbsp;ГБ ОЗУ.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: LOG, THEME & ROLLBACK -->
+        <section id="view-log" class="view-pane" data-view-pane="log" aria-label="Журнал, тема и откат" hidden>
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Оформление интерфейса</h2>
+                <p class="panel-desc">По умолчанию интерфейс следует системной теме macOS. При необходимости можно закрепить светлую или тёмную схему.</p>
+              </div>
+              <div class="seg-control seg-3" id="theme-seg" role="radiogroup" aria-label="Тема оформления">
+                <div class="seg-base">
+                  <button type="button" role="radio" aria-checked="true" class="seg-btn" data-theme-choice="system">Система</button>
+                  <button type="button" role="radio" aria-checked="false" class="seg-btn" data-theme-choice="light">Светлая</button>
+                  <button type="button" role="radio" aria-checked="false" class="seg-btn" data-theme-choice="dark">Тёмная</button>
+                </div>
+                <div class="seg-active-layer" aria-hidden="true">
+                  <span class="seg-btn">Система</span>
+                  <span class="seg-btn">Светлая</span>
+                  <span class="seg-btn">Тёмная</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Резервная копия и полный откат</h2>
+                <p class="panel-desc">При первом запуске MachTune сохраняет снимок в <code translate="no">~/Library/Application Support/MachTune/backup.json</code> и автоматически размораживает все процессы при выходе.</p>
+              </div>
+              <button type="button" id="btn-rollback-page" class="btn btn-danger">
+                <span data-icon="arrow-counter-clockwise"></span>
+                <span>Откатить все изменения</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">О программе и поддержка автора</h2>
+                <p class="panel-desc"><strong>MachTune v3.0</strong> · Автор: <strong translate="no">Tsifrokayf</strong>. Открытая нативная утилита для Apple Silicon на Swift, AppKit, IOKit, CoreAudio и CoreWLAN.</p>
+              </div>
+              <div class="control-inline">
+                <button type="button" class="btn btn-secondary btn-sm" data-ext-url="https://github.com/Tsifrokayf/MachTune">GitHub</button>
+                <button type="button" class="btn btn-primary btn-sm" data-ext-url="https://pay.cloudtips.ru/p/d783fec6">Поддержать (CloudTips)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Журнал операций</h2>
+                <p class="panel-desc">Прозрачная история всех выполненных системных команд, IOKit/CoreAudio-вызовов и их результатов.</p>
+              </div>
+            </div>
+            <div id="audit-log-list" class="log-list">
+              <div class="empty-cell">Пока не выполнено ни одной операции. Изменения появятся здесь сразу после применения.</div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Native <dialog> confirmation (Modern Web Guidance) -->
+  <dialog id="confirm-dialog" class="modal-dialog" closedby="any" aria-labelledby="confirm-dialog-title">
+    <h1 id="confirm-dialog-title" class="dialog-title">Подтвердите действие</h1>
+    <p id="confirm-dialog-body" class="dialog-body">Описание действия.</p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Отмена</button>
+      <button type="submit" value="confirm" id="confirm-dialog-submit" class="btn btn-danger">Подтвердить</button>
+    </form>
+  </dialog>
+
+  <div role="region" aria-label="Уведомления" id="toast-region" class="toast-region"></div>
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

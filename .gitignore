@@ -1,0 +1,7 @@
+.DS_Store
+MachTune.app/
+*.o
+*.zip
+*.log
+.vscode/
+.idea/
