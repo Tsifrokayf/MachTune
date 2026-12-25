@@ -165,7 +165,7 @@ final class MenuBarController: NSObject {
     private var menu = NSMenu()
     private var statsItem = NSMenuItem(title: "Загрузка телеметрии…", action: nil, keyEquivalent: "")
     private var powerItem = NSMenuItem(title: "Питание: …", action: nil, keyEquivalent: "")
-    private var focus8GBItem = NSMenuItem(title: "Игровой фокус 8 ГБ (пауза браузеров)", action: #selector(toggleFocus8GB), keyEquivalent: "")
+    private var focus8GBItem = NSMenuItem(title: "Игровой фокус (пауза браузеров)", action: #selector(toggleFocus8GB), keyEquivalent: "")
     private var watchdogItem = NSMenuItem(title: "Авто-режим игр и стриминга", action: #selector(toggleWatchdog), keyEquivalent: "")
     private var wallpaperEcoItem = NSMenuItem(title: "Eco-пауза живых обоев", action: #selector(toggleWallpaperEco), keyEquivalent: "")
     private var caffeinateItem = NSMenuItem(title: "Не засыпать (Caffeinate)", action: #selector(toggleCaffeinate), keyEquivalent: "")
@@ -209,7 +209,7 @@ final class MenuBarController: NSObject {
                     item.menu = self.menu
                     if let btn = item.button {
                         btn.font = NSFont.monospacedDigitSystemFont(ofSize: 11.5, weight: .medium)
-                        btn.title = "M2"
+                        btn.title = "Mac"
                     }
                     self.statusItem = item
                 }
@@ -222,14 +222,15 @@ final class MenuBarController: NSObject {
         }
     }
 
-    func updateDisplay(cpuPct: Double, swapMB: Int, socTempC: Double, battWatts: Double, battPct: Int, focus8GB: Bool, watchdog: Bool, wpEco: Bool, caff: Bool, hud: Bool) {
+    func updateDisplay(chipShort: String, cpuPct: Double, swapMB: Int, socTempC: Double, battWatts: Double, battPct: Int, focus8GB: Bool, watchdog: Bool, wpEco: Bool, caff: Bool, hud: Bool) {
         DispatchQueue.main.async {
             if let btn = self.statusItem?.button {
                 let swapGB = String(format: "%.1fG", Double(swapMB) / 1024.0)
+                let tag = chipShort.isEmpty ? "Mac" : chipShort
                 if socTempC > 10 {
-                    btn.title = String(format: "M2 %.0f%% · %.0f° · %@", cpuPct, socTempC, swapGB)
+                    btn.title = String(format: "%@ %.0f%% · %.0f° · %@", tag, cpuPct, socTempC, swapGB)
                 } else {
-                    btn.title = String(format: "M2 %.0f%% · %@", cpuPct, swapGB)
+                    btn.title = String(format: "%@ %.0f%% · %@", tag, cpuPct, swapGB)
                 }
             }
             let tempPart = socTempC > 10 ? String(format: " · SoC %.1f°C", socTempC) : ""

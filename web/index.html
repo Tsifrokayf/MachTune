@@ -28,7 +28,7 @@
       <div class="rail-brand" data-drag-region>
         <div class="brand-mark" aria-hidden="true">M</div>
         <div class="brand-text">
-          <span class="brand-name" translate="no">MachTune <span class="brand-ver">3.0</span></span>
+          <span class="brand-name" translate="no">MachTune <span class="brand-ver">3.0.1</span></span>
           <span class="brand-sub" id="rail-hw-label" translate="no">Apple Silicon</span>
         </div>
       </div>
@@ -72,7 +72,7 @@
           <span class="rail-stat-val mono" id="rail-mem-mini">…</span>
         </div>
         <div class="rail-stat-row">
-          <span class="rail-stat-key">SoC M2</span>
+          <span class="rail-stat-key" id="rail-soc-key">SoC</span>
           <span class="rail-stat-val mono" id="rail-temp-mini">…</span>
         </div>
         <div class="rail-stat-row">
@@ -217,7 +217,7 @@
             <div class="panel-header">
               <div>
                 <div class="finding-title-line">
-                  <h2 class="panel-title">Игровой фокус 8&nbsp;ГБ (пауза фона без закрытия вкладок)</h2>
+                  <h2 class="panel-title">Игровой фокус (пауза фона без закрытия вкладок)</h2>
                   <span class="status-tag status-neutral mono" id="focus-status-badge">Выключен</span>
                 </div>
                 <p class="panel-desc">Одним кликом ставит выбранные браузеры, мессенджеры и живые обои на <code translate="no">SIGSTOP</code> (0% CPU/GPU), а после игры мгновенно оживляет все окна. Автоматически снимается при выходе.</p>
@@ -324,7 +324,7 @@
                   <div class="control-row">
                     <div class="control-meta">
                       <label for="sw-batt-auto" class="row-title">Авто-профиль «От сети / От батареи»</label>
-                      <p class="row-desc">При отключении зарядки автоматически паузит живые обои и переносит фоновые приложения на 4 E-ядра; от адаптера возвращает полную мощь.</p>
+                      <p class="row-desc">При отключении зарядки автоматически паузит живые обои и переносит фоновые приложения на энергоэффективные E-ядра; от адаптера возвращает полную мощь.</p>
                     </div>
                     <input id="sw-batt-auto" type="checkbox" switch class="ui-switch">
                   </div>
@@ -350,7 +350,7 @@
                       <div id="wd-apps-chips" class="inline-chips"></div>
                       <div class="wd-actions-grid">
                         <label class="cache-check-label"><input type="checkbox" id="chk-wd-wp"> <span>Пауза живых обоев</span></label>
-                        <label class="cache-check-label"><input type="checkbox" id="chk-wd-focus"> <span>Включать фокус 8&nbsp;ГБ</span></label>
+                        <label class="cache-check-label"><input type="checkbox" id="chk-wd-focus"> <span>Включать Игровой фокус</span></label>
                         <label class="cache-check-label"><input type="checkbox" id="chk-wd-hud"> <span>Включать Metal HUD</span></label>
                         <label class="cache-check-label"><input type="checkbox" id="chk-wd-caff"> <span>Не засыпать (Caffeinate)</span></label>
                       </div>
@@ -364,7 +364,7 @@
               <div class="panel-header">
                 <div>
                   <h2 class="panel-title">Что прямо сейчас тормозит Mac</h2>
-                  <p class="panel-desc">Живой анализ нагрузки на 8&nbsp;ГБ ОЗУ, GPU и фоновые агенты. Список ставится на паузу при наведении курсора.</p>
+                  <p class="panel-desc" id="findings-desc">Живой анализ нагрузки на ОЗУ, GPU и фоновые агенты. Список ставится на паузу при наведении курсора.</p>
                 </div>
                 <button type="button" id="btn-pin-findings" class="btn btn-ghost btn-sm" aria-pressed="false" title="Остановить автообновление этого списка">Зафиксировать</button>
               </div>
@@ -393,7 +393,7 @@
               <div class="control-row">
                 <div class="control-meta">
                   <label for="select-display-mode" class="row-title">Разрешение и масштаб HiDPI</label>
-                  <p class="row-desc"><code translate="no">1280×832</code> рендерится 1:1 (2560×1664). <code translate="no">1500×975</code> даёт больше пространства через буфер 3000×1950.</p>
+                  <p class="row-desc">Нативный масштаб 1:1 даёт максимальную чёткость без дополнительного рендера, повышенные режимы дают больше рабочего пространства через увеличенный HiDPI-буфер.</p>
                 </div>
                 <div class="control-inline">
                   <select id="select-display-mode" class="select-control" aria-label="Разрешение встроенного экрана">
@@ -445,9 +445,9 @@
               <div class="control-row">
                 <div class="control-meta">
                   <h3 class="row-title">Частота обновления встроенной панели</h3>
-                  <p class="row-desc">Фиксированные 60&nbsp;Гц в подписанной прошивке DCP и TCON Parade DP855. Разгон Гц возможен только для внешнего монитора через BetterDisplay.</p>
+                  <p class="row-desc">Тайминги встроенной матрицы зашиты в подписанной прошивке DCP и TCON. Разгон Гц возможен только для внешнего монитора через BetterDisplay.</p>
                 </div>
-                <span class="status-tag status-neutral mono" translate="no">60.0&nbsp;Гц (DCP Lock)</span>
+                <span class="status-tag status-neutral mono" id="disp-hz-badge" translate="no">DCP Lock</span>
               </div>
             </div>
           </div>
@@ -507,7 +507,7 @@
                 <div class="control-row">
                   <div class="control-meta">
                     <label for="sw-hfp-guard" class="row-title">Авто-защита Bluetooth от сброса в HFP</label>
-                    <p class="row-desc">Автоматически возвращает ввод звука на встроенный микрофон MacBook Air, сохраняя стерео AAC в наушниках.</p>
+                    <p class="row-desc">Автоматически возвращает ввод звука на встроенный микрофон Mac, сохраняя стерео AAC в наушниках.</p>
                   </div>
                   <input id="sw-hfp-guard" type="checkbox" switch class="ui-switch">
                 </div>
@@ -615,11 +615,11 @@
             <details class="expert-details">
               <summary class="expert-summary">
                 <span>Экспертная настройка <code translate="no">nvram boot-args</code> (<code translate="no">vm_compressor=2</code>)</span>
-                <span class="status-tag status-warn">Риск на 8&nbsp;ГБ ОЗУ</span>
+                <span class="status-tag status-warn">Только под вашу ответственность</span>
               </summary>
               <div class="expert-body">
                 <p class="row-desc">
-                  По умолчанию macOS использует <code translate="no">vm.compressor.mode=4</code> (компрессия в ОЗУ + сброс на SSD). Флаг <code translate="no">vm_compressor=2</code> пытается удержать страницы в компрессоре без активного свопа (работает только при выключенном SIP после перезагрузки, на macOS 26 ядро может игнорировать часть флагов). Внимание: при нехватке 8&nbsp;ГБ ОЗУ без свопа система будет жёстко закрывать приложения (Jetsam).
+                  По умолчанию macOS использует <code translate="no">vm.compressor.mode=4</code> (компрессия в ОЗУ + сброс на SSD). Флаг <code translate="no">vm_compressor=2</code> пытается удержать страницы в компрессоре без активного свопа (работает только при выключенном SIP после перезагрузки, на новых macOS ядро может игнорировать часть флагов). Внимание: при нехватке ОЗУ без свопа система будет жёстко закрывать приложения (Jetsam).
                 </p>
                 <div class="expert-actions">
                   <span class="mono-badge" id="swp-bootargs-badge" translate="no">boot-args: (пусто)</span>
@@ -637,7 +637,7 @@
             <div class="panel-header">
               <div>
                 <h2 class="panel-title">Экономный режим (Smart Eco) для приложений</h2>
-                <p class="panel-desc">Живые обои (<code translate="no">Dynamic Wallpaper</code>) ставятся на паузу <code translate="no">SIGSTOP</code> (0% GPU/CPU), пока перекрыты окнами; остальные приложения в Eco автоматически уходят на 4 энергоэффективных E-ядра в фоне и возвращают полную мощь при фокусе.</p>
+                <p class="panel-desc">Живые обои (<code translate="no">Dynamic Wallpaper</code>) ставятся на паузу <code translate="no">SIGSTOP</code> (0% GPU/CPU), пока перекрыты окнами; остальные приложения в Eco автоматически уходят на энергоэффективные E-ядра в фоне и возвращают полную мощь при фокусе.</p>
               </div>
               <button type="button" id="btn-unfreeze-all" class="btn btn-secondary btn-sm">Разморозить все</button>
             </div>
@@ -690,7 +690,7 @@
             <div class="panel-header">
               <div>
                 <h2 class="panel-title">Фоновые службы Apple (<code translate="no">photoanalysisd</code>, <code translate="no">mediaanalysisd</code>, <code translate="no">mds_stores</code>)</h2>
-                <p class="panel-desc">Не отключает и не ломает системные службы, а безопасно переводит их на E-ядра (<code translate="no">taskpolicy -b + nice 20</code>), когда они начинают греть M2.</p>
+                <p class="panel-desc">Не отключает и не ломает системные службы, а безопасно переводит их на E-ядра (<code translate="no">taskpolicy -b + nice 20</code>), когда они начинают нагружать чип.</p>
               </div>
               <button type="button" id="btn-throttle-apple" class="btn btn-secondary btn-sm">Приглушить на E-ядра</button>
             </div>
@@ -1007,19 +1007,19 @@
 
         <!-- VIEW 5: STORAGE, SENSORS, SMART & HONEST LIMITS -->
         <section id="view-hardware" class="view-pane" data-view-pane="hardware" aria-label="Диск, датчики и железо" hidden>
-          <!-- M2 Thermal Monitor & NVMe SMART -->
+          <!-- Apple Silicon Thermal Monitor & NVMe SMART -->
           <div class="split-layout">
             <div class="panel">
               <div class="panel-header">
                 <div>
-                  <h2 class="panel-title">Тепловой монитор M2 (датчики <code translate="no">IOHID</code>)</h2>
+                  <h2 class="panel-title">Тепловой монитор <span id="therm-chip-title">Apple Silicon</span> (датчики <code translate="no">IOHID</code>)</h2>
                   <p class="panel-desc">Прямое чтение внутренних термодатчиков SoC, NAND и батареи без прав root.</p>
                 </div>
                 <span class="status-tag status-ok" id="therm-state-badge">Норма</span>
               </div>
               <div class="swap-metrics-bar">
                 <div class="swap-stat">
-                  <span class="swap-stat-k">SoC M2 (пик)</span>
+                  <span class="swap-stat-k" id="t-soc-label">SoC (пик)</span>
                   <span class="swap-stat-v mono" id="t-soc-max">…</span>
                 </div>
                 <div class="swap-stat">
@@ -1154,12 +1154,12 @@
                   <tr>
                     <td><strong>CPU / GPU частоты и вольтаж</strong></td>
                     <td><span class="status-tag status-danger">Заблокировано</span></td>
-                    <td>DVFS-таблицы зашиты в подписанных контроллерах <code translate="no">PMGR</code> и <code translate="no">CLPC</code>. Реальный буст +15-25% на безвентиляторном Air M2 даёт только термопрокладка 1.0-1.5&nbsp;мм на экран SoC.</td>
+                    <td>DVFS-таблицы зашиты в подписанных контроллерах <code translate="no">PMGR</code> и <code translate="no">CLPC</code> на всех чипах Apple Silicon (M1-M5). Реальное снижение троттлинга даёт контроль фоновой нагрузки и охлаждение.</td>
                   </tr>
                   <tr>
-                    <td><strong>Встроенный экран (60&nbsp;Гц)</strong></td>
+                    <td><strong>Встроенный экран (частота Гц)</strong></td>
                     <td><span class="status-tag status-danger">Заблокировано</span></td>
-                    <td>Сопроцессор <code translate="no">DCP</code> и TCON <code translate="no">Parade DP855</code> (<code translate="no">security-level=3</code>) имеют один тайминг 60&nbsp;Гц. Программно управляется HiDPI и дизеринг <code translate="no">enableDither</code>.</td>
+                    <td>Сопроцессор <code translate="no">DCP</code> и TCON матрицы ограничивают доступные тайминги (60&nbsp;Гц или ProMotion 120&nbsp;Гц). Программно управляется HiDPI и аппаратный дизеринг <code translate="no">enableDither</code>.</td>
                   </tr>
                   <tr>
                     <td><strong>Внешний монитор (EDID / Гц)</strong></td>
@@ -1167,14 +1167,14 @@
                     <td>Через <code translate="no">IOAVServiceSetVirtualEDIDMode</code> (BetterDisplay) работает инъекция EDID, RGB 4:4:4 и разгон герцовки внешних экранов.</td>
                   </tr>
                   <tr>
-                    <td><strong>Wi-Fi 160&nbsp;МГц / 6&nbsp;ГГц</strong></td>
+                    <td><strong>Ширина канала Wi-Fi</strong></td>
                     <td><span class="status-tag status-danger">Ограничение чипа</span></td>
-                    <td>Чип <code translate="no">Broadcom BCM4387</code> аппаратно ограничен 80&nbsp;МГц Wi-Fi 6. Программно стабилизируется пинг через <code translate="no">awdl0</code>, DNS и TCP.</td>
+                    <td>Поддержка 80/160&nbsp;МГц и 6&nbsp;ГГц зависит от радиомодуля конкретной модели Mac. Программно стабилизируется пинг через <code translate="no">awdl0</code>, DNS и буферы TCP.</td>
                   </tr>
                   <tr>
                     <td><strong>Память, Swap и Eco-режим</strong></td>
                     <td><span class="status-tag status-ok">Главный буст</span></td>
-                    <td>Перенос фона на 4 E-ядра (<code translate="no">taskpolicy</code>), авто-пауза живых обоев (<code translate="no">SIGSTOP</code>), очистка автозагрузки и контроль кэшей дают максимальный эффект на 8&nbsp;ГБ ОЗУ.</td>
+                    <td>Перенос фона на E-ядра (<code translate="no">taskpolicy</code>), авто-пауза живых обоев и браузеров (<code translate="no">SIGSTOP</code>), очистка автозагрузки и контроль кэшей дают максимальный эффект в реальной работе.</td>
                   </tr>
                 </tbody>
               </table>
@@ -1222,7 +1222,7 @@
             <div class="panel-header">
               <div>
                 <h2 class="panel-title">О программе и поддержка автора</h2>
-                <p class="panel-desc"><strong>MachTune v3.0</strong> · Автор: <strong translate="no">Tsifrokayf</strong>. Открытая нативная утилита для Apple Silicon на Swift, AppKit, IOKit, CoreAudio и CoreWLAN.</p>
+                <p class="panel-desc"><strong>MachTune v3.0.1</strong> · Автор: <strong translate="no">Tsifrokayf</strong>. Открытая нативная утилита для Apple Silicon на Swift, AppKit, IOKit, CoreAudio и CoreWLAN.</p>
               </div>
               <div class="control-inline">
                 <button type="button" class="btn btn-secondary btn-sm" data-ext-url="https://github.com/Tsifrokayf/MachTune">GitHub</button>

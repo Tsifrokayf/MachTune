@@ -60,7 +60,7 @@
 Нужен Mac на Apple Silicon и macOS 14+.
 
 **Вариант 1: скачать готовый `.app`**
-Заберите архив `MachTune-3.0.0-arm64.zip` на странице [Releases](https://github.com/Tsifrokayf/MachTune/releases), распакуйте и перетащите `MachTune.app` в `/Applications`.
+Заберите архив `MachTune-3.0.1-arm64.zip` на странице [Releases](https://github.com/Tsifrokayf/MachTune/releases), распакуйте и перетащите `MachTune.app` в `/Applications`.
 
 Так как сборка подписана локально (без платного сертификата Apple Developer), при первом запуске macOS может ругнуться на неизвестного разработчика. Снимается одной командой в Терминале:
 

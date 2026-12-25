@@ -68,7 +68,7 @@ final class SystemEngine {
     private var cachedStaticInfo: [String: Any]?
 
     // Callback to sync MenuBarController from main.swift
-    var onMenuBarUpdate: ((Bool, Double, Int, Double, Double, Int, Bool, Bool, Bool, Bool, Bool) -> Void)?
+    var onMenuBarUpdate: ((Bool, String, Double, Int, Double, Double, Int, Bool, Bool, Bool, Bool, Bool) -> Void)?
 
     private init() {
         let fm = FileManager.default
@@ -384,8 +384,11 @@ final class SystemEngine {
             wattsVal: battW
         )
 
+        let stat = getStaticInfo(forceRefresh: false)
+        let chipShort = (stat["chipShort"] as? String) ?? "Mac"
         onMenuBarUpdate?(
             menuBarEnabled,
+            chipShort,
             cpu.user + cpu.sys,
             swapMB,
             socTemp,
@@ -887,12 +890,20 @@ final class SystemEngine {
         let opts = [kCGDisplayShowDuplicateLowResolutionModes: kCFBooleanTrue] as CFDictionary
         var modesList: [[String: Any]] = []
         var seen = Set<String>()
+        var nativePW = curPW
+        var nativePH = curPH
+        var maxHz = curHz
         if let allModes = CGDisplayCopyAllDisplayModes(builtin, opts) as? [CGDisplayMode] {
-            let nativeAspect = (curH > 0) ? (Double(curW) / Double(curH)) : (2560.0 / 1664.0)
+            if let defMode = allModes.first(where: { ($0.ioFlags & UInt32(kDisplayModeDefaultFlag)) != 0 }) {
+                nativePW = defMode.pixelWidth
+                nativePH = defMode.pixelHeight
+            }
+            for m in allModes where m.refreshRate > maxHz { maxHz = m.refreshRate }
+            let nativeAspect = (curH > 0) ? (Double(curW) / Double(curH)) : (Double(max(1, nativePW)) / Double(max(1, nativePH)))
             let filtered = allModes.filter { m in
                 let isHiDPI = (m.pixelWidth == m.width * 2 && m.pixelHeight == m.height * 2)
                 let aspect = Double(m.width) / Double(max(1, m.height))
-                return isHiDPI && m.width >= 1024 && m.width <= 1920 && abs(aspect - nativeAspect) < 0.03
+                return isHiDPI && m.width >= 1024 && m.width <= 2560 && abs(aspect - nativeAspect) < 0.03
             }.sorted { $0.width < $1.width }
 
             for m in filtered {
@@ -904,7 +915,7 @@ final class SystemEngine {
                     "pixelWidth": m.pixelWidth, "pixelHeight": m.pixelHeight,
                     "refreshRate": m.refreshRate,
                     "isCurrent": (m.width == curW && m.height == curH && m.pixelWidth == curPW),
-                    "isInteger2x": (m.pixelWidth == 2560 && m.pixelHeight == 1664)
+                    "isInteger2x": (m.pixelWidth == nativePW && m.pixelHeight == nativePH)
                 ])
             }
         }
@@ -917,7 +928,8 @@ final class SystemEngine {
         return [
             "displayId": builtin, "width": curW, "height": curH,
             "pixelWidth": curPW, "pixelHeight": curPH, "refreshRate": curHz,
-            "modeId": curId, "isInteger2x": (curPW == 2560 && curPH == 1664),
+            "maxRefreshRate": maxHz,
+            "modeId": curId, "isInteger2x": (curPW == nativePW && curPH == nativePH),
             "ditherEnabled": ditherInfo.enabled,
             "ditherControllers": ditherInfo.controllers,
             "keepDitherOff": holdOff,
@@ -1549,13 +1561,13 @@ final class SystemEngine {
             stateLock.unlock()
 
             if runPurgeAfter && count > 0 {
-                _ = runPrivilegedShell("/usr/sbin/purge", actionName: "Игровой фокус 8 ГБ: purge")
+                _ = runPrivilegedShell("/usr/sbin/purge", actionName: "Игровой фокус: purge")
             }
 
             let msg = count > 0
-                ? "Игровой фокус 8 ГБ активен: на паузе \(count) процессов (~\(totalRSSMB) МБ ОЗУ без закрытия вкладок)"
+                ? "Игровой фокус активен: на паузе \(count) процессов (~\(totalRSSMB) МБ ОЗУ без закрытия вкладок)"
                 : "Из выбранных фоновых приложений сейчас ничего не запущено"
-            recordLog(action: "Игровой фокус 8 ГБ", command: "SIGSTOP focus group (\(count))", ok: count > 0, output: msg)
+            recordLog(action: "Игровой фокус", command: "SIGSTOP focus group (\(count))", ok: count > 0, output: msg)
             return ["ok": count > 0, "message": msg, "data": getSnapshot(includeHeavy: true)]
         } else {
             stateLock.lock()
@@ -1569,7 +1581,7 @@ final class SystemEngine {
                 kill(pid, SIGCONT)
             }
             let msg = "Игровой фокус выключен: разморожено \(toResume.count) процессов, все вкладки на месте"
-            recordLog(action: "Игровой фокус 8 ГБ", command: "SIGCONT focus group (\(toResume.count))", ok: true, output: msg)
+            recordLog(action: "Игровой фокус", command: "SIGCONT focus group (\(toResume.count))", ok: true, output: msg)
             return ["ok": true, "message": msg, "data": getSnapshot(includeHeavy: true)]
         }
     }
@@ -1581,7 +1593,7 @@ final class SystemEngine {
         if enabled { focusTargetApps.insert(clean) } else { focusTargetApps.remove(clean) }
         stateLock.unlock()
         saveConfig()
-        return ["ok": true, "message": enabled ? "«\(clean)» добавлено в Игровой фокус 8 ГБ" : "«\(clean)» убрано из Игрового фокуса", "data": getSnapshot(includeHeavy: false)]
+        return ["ok": true, "message": enabled ? "«\(clean)» добавлено в Игровой фокус" : "«\(clean)» убрано из Игрового фокуса", "data": getSnapshot(includeHeavy: false)]
     }
 
     private func updateWatchdogRules(params: [String: Any]) -> [String: Any] {
@@ -2130,9 +2142,19 @@ final class SystemEngine {
         }
 
         let spctlCombined = spctlOut + " " + spctlErr
+        let chipFull = sysctlString("machdep.cpu.brand_string")
+        let chipShort: String
+        if chipFull.hasPrefix("Apple ") {
+            chipShort = String(chipFull.dropFirst("Apple ".count)).trimmingCharacters(in: .whitespaces)
+        } else if !chipFull.isEmpty {
+            chipShort = chipFull
+        } else {
+            chipShort = "Mac"
+        }
         let info: [String: Any] = [
             "model": sysctlString("hw.model"),
-            "chip": sysctlString("machdep.cpu.brand_string"),
+            "chip": chipFull.isEmpty ? "Apple Silicon" : chipFull,
+            "chipShort": chipShort,
             "pCores": sysctlInt64("hw.perflevel0.physicalcpu") ?? 4,
             "eCores": sysctlInt64("hw.perflevel1.physicalcpu") ?? 4,
             "ramGB": Int(((Double(sysctlInt64("hw.memsize") ?? 8589934592)) / (1024.0 * 1024.0 * 1024.0)).rounded()),
@@ -2248,7 +2270,7 @@ final class SystemEngine {
             "pmset": samplePmset(),
             "author": [
                 "name": "Tsifrokayf",
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "githubUrl": "https://github.com/Tsifrokayf/MachTune",
                 "profileUrl": "https://github.com/Tsifrokayf",
                 "donateUrl": "https://pay.cloudtips.ru/p/d783fec6",

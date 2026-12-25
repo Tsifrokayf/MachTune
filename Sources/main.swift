@@ -121,9 +121,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             self?.notifyWebRefresh()
         }
 
-        SystemEngine.shared.onMenuBarUpdate = { [weak self] visible, cpu, swapMB, socTemp, battW, battPct, focus8GB, wd, wpEco, caff, hud in
+        SystemEngine.shared.onMenuBarUpdate = { [weak self] visible, chipShort, cpu, swapMB, socTemp, battW, battPct, focus8GB, wd, wpEco, caff, hud in
             self?.menuBar.setVisible(visible)
-            self?.menuBar.updateDisplay(cpuPct: cpu, swapMB: swapMB, socTempC: socTemp, battWatts: battW, battPct: battPct, focus8GB: focus8GB, watchdog: wd, wpEco: wpEco, caff: caff, hud: hud)
+            self?.menuBar.updateDisplay(chipShort: chipShort, cpuPct: cpu, swapMB: swapMB, socTempC: socTemp, battWatts: battW, battPct: battPct, focus8GB: focus8GB, watchdog: wd, wpEco: wpEco, caff: caff, hud: hud)
         }
 
         // Background 2.5s Smart Eco + Auto-Watchdog + HFP Guard + MenuBar loop

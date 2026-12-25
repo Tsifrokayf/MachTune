@@ -78,8 +78,9 @@ function getPreviewSnapshot() {
     }
   }
 
+  const chipShort = chip.replace(/^Apple\s+/i, "").trim() || "Mac";
   return {
-    hardware: { model, chip, pCores: 4, eCores: 4, ramGB, ssdModel: "APPLE SSD AP0512Z", osVersion: osVer, osBuild, security: { sipEnabled: csr, ssvEnabled: ssv, gatekeeperEnabled: false, fileVaultOn: fv } },
+    hardware: { model, chip, chipShort, pCores: 4, eCores: 4, ramGB, ssdModel: "APPLE SSD AP0512Z", osVersion: osVer, osBuild, security: { sipEnabled: csr, ssvEnabled: ssv, gatekeeperEnabled: false, fileVaultOn: fv } },
     cpu: { user: 22.4, sys: 14.8, idle: 62.8, total: 37.2, loadAvg: load },
     memory: {
       totalMB: ramGB * 1024, usedMB: Math.round(ramGB * 1024 * 0.88), wiredMB: 2106, compressedMB: 3040, freeMB: 240,

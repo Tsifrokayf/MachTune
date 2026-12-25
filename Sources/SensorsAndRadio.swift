@@ -85,7 +85,7 @@ final class ThermalSensors {
                 if !seenNames.contains(rawName) {
                     seenNames.insert(rawName)
                     let group: String
-                    if low.contains("tdie") || low.contains("soc") { group = "SoC M2" }
+                    if low.contains("tdie") || low.contains("soc") { group = "SoC" }
                     else if low.contains("nand") || low.contains("ssd") { group = "SSD NAND" }
                     else if low.contains("battery") || low.contains("gas gauge") { group = "Батарея" }
                     else { group = "Плата" }

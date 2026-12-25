@@ -442,13 +442,24 @@ function renderSnapshot(rawSnap, { forceLists = false } = {}) {
   state.shaderMetrics.theme = getEffectiveDark() ? 1.0 : 0.0;
   if (shaderCtrl.isPaused()) shaderCtrl.nudge();
 
-  // Sidebar footer
+  // Sidebar footer (dynamic real chip name!)
+  const chipShort = hw.chipShort || (hw.chip || "").replace(/^Apple\s+/i, "") || "Mac";
   const hwSub = [hw.chip, hw.ramGB ? `${hw.ramGB}\u00a0ГБ` : ""].filter(Boolean).join(" / ");
   document.getElementById("rail-hw-label").textContent = hwSub || "Apple Silicon";
   document.getElementById("rail-mem-mini").textContent = `${fmtDec.format((mem.usedMB || 0) / 1024)} / ${fmtDec.format((mem.swapUsedMB || 0) / 1024)}\u00a0ГБ`;
+  const railSocKey = document.getElementById("rail-soc-key");
+  if (railSocKey) railSocKey.textContent = `SoC ${chipShort}`;
   const railTemp = document.getElementById("rail-temp-mini");
   if (railTemp) {
     railTemp.textContent = (therm.socMaxC || 0) > 10 ? `${fmtDec.format(therm.socMaxC)}°C · ${therm.thermalLabel || "Норма"}` : `${fmtDec.format(disk.writtenGB || 0)}\u00a0ГБ`;
+  }
+  const thermChipTitle = document.getElementById("therm-chip-title");
+  if (thermChipTitle) thermChipTitle.textContent = chipShort;
+  const tSocLabel = document.getElementById("t-soc-label");
+  if (tSocLabel) tSocLabel.textContent = `SoC ${chipShort} (пик)`;
+  const findingsDesc = document.getElementById("findings-desc");
+  if (findingsDesc && hw.ramGB) {
+    findingsDesc.textContent = `Живой анализ нагрузки на ${hw.ramGB}\u00a0ГБ ОЗУ, GPU и фоновые агенты. Список ставится на паузу при наведении курсора.`;
   }
   const battW = Math.abs(batt.battWatts || 0);
   document.getElementById("rail-batt-mini").textContent = batt.present ? `${batt.currentPct}% (${fmtDec.format(battW)}\u00a0Вт)` : "AC";
@@ -733,6 +744,7 @@ function renderFindings(snap, force = false) {
 
   const stickyEntries = [...state.stickyFlaggedProcs.values()]
     .sort((a, b) => (b.peakCpu + b.proc.rssMB / 25) - (a.peakCpu + a.proc.rssMB / 25));
+  const eCoresCnt = snap.hardware?.eCores || 4;
   for (const entry of stickyEntries.slice(0, 4)) {
     const p = entry.proc;
     const cpuLabel = entry.peakCpu > (p.cpuPct || 0) + 3
@@ -742,7 +754,7 @@ function renderFindings(snap, force = false) {
       severity: "warn",
       tag: `${cpuLabel} · ${fmtInt.format(p.rssMB)}\u00a0МБ`,
       title: `Тяжёлый процесс: ${p.name}`,
-      desc: "Можно без закрытия перевести на 4 E-ядра (taskpolicy -b), чтобы освободить P-ядра и снизить нагрев.",
+      desc: `Можно без закрытия перевести на ${eCoresCnt} E-ядер (taskpolicy -b), чтобы освободить P-ядра и снизить нагрев.`,
       actionLabel: "На E-ядра",
       onClick: async () => {
         state.stickyFlaggedProcs.delete(p.pid);
@@ -785,7 +797,7 @@ function renderFindings(snap, force = false) {
     items.push({
       severity: "warn",
       tag: `GPU ${gpu.utilPct}%`,
-      title: "Повышенная загрузка 10-ядерного GPU",
+      title: `Повышенная загрузка GPU${gpu.cores ? ` (${gpu.cores} ядер)` : ""}`,
       desc: `В работе ${fmtInt.format(gpu.inUseMB)}\u00a0МБ графической памяти.`,
       actionLabel: "Процессы",
       onClick: () => switchView("startup"),
@@ -819,7 +831,12 @@ function renderFindings(snap, force = false) {
 function renderDisplayAndAudio(disp, ui, audio, mouse = {}) {
   const badge = document.getElementById("disp-current-badge");
   if (badge && disp.width) {
-    badge.textContent = `${disp.width}×${disp.height} HiDPI (${disp.pixelWidth}×${disp.pixelHeight}) @ ${disp.refreshRate || 60}\u00a0Гц`;
+    badge.textContent = `${disp.width}×${disp.height} HiDPI (${disp.pixelWidth}×${disp.pixelHeight}) @ ${Math.round(disp.refreshRate || 60)}\u00a0Гц`;
+  }
+  const hzBadge = document.getElementById("disp-hz-badge");
+  if (hzBadge) {
+    const maxHz = Math.round(disp.maxRefreshRate || disp.refreshRate || 60);
+    hzBadge.textContent = maxHz >= 120 ? `ProMotion ${maxHz}\u00a0Гц (DCP)` : `${maxHz}\u00a0Гц (DCP Lock)`;
   }
 
   const sel = document.getElementById("select-display-mode");
@@ -1711,9 +1728,10 @@ document.getElementById("btn-run-purge")?.addEventListener("click", async (e) =>
 });
 
 document.getElementById("btn-vmcomp-2")?.addEventListener("click", async (e) => {
+  const ramGB = state.snapshot?.hardware?.ramGB || 8;
   const ok = await askConfirm({
     title: "Записать vm_compressor=2 в NVRAM?",
-    body: "На Mac с 8 ГБ ОЗУ подавление свопа может приводить к принудительному закрытию тяжёлых приложений при нехватке памяти. Изменение вступит в силу после перезагрузки (на macOS 26 ядро может игнорировать флаг).",
+    body: `На Mac с ${ramGB} ГБ ОЗУ подавление свопа может приводить к принудительному закрытию тяжёлых приложений при нехватке памяти. Изменение вступит в силу после перезагрузки (на новых macOS ядро может игнорировать флаг).`,
     confirmLabel: "Записать vm_compressor=2",
   });
   if (!ok) return;
