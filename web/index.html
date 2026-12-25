@@ -28,7 +28,7 @@
       <div class="rail-brand" data-drag-region>
         <div class="brand-mark" aria-hidden="true">M</div>
         <div class="brand-text">
-          <span class="brand-name" translate="no">MachTune <span class="brand-ver">3.0.1</span></span>
+          <span class="brand-name" translate="no">MachTune <span class="brand-ver" id="brand-ver">3.1.0</span></span>
           <span class="brand-sub" id="rail-hw-label" translate="no">Apple Silicon</span>
         </div>
       </div>
@@ -62,7 +62,8 @@
         <a href="#log" class="nav-item" data-view="log">
           <span class="nav-icon" data-icon="terminal-window"></span>
           <span class="nav-label">Журнал и откат</span>
-          <kbd class="nav-kbd" translate="no">⌘&nbsp;6</kbd>
+          <span class="nav-count" id="nav-update-badge" hidden>NEW</span>
+          <kbd class="nav-kbd" id="nav-log-kbd" translate="no">⌘&nbsp;6</kbd>
         </a>
       </nav>
 
@@ -125,6 +126,18 @@
             <p id="global-error-msg">Запустите приложение MachTune.app или локальный сервер разработки.</p>
           </div>
           <button type="button" id="btn-retry-conn" class="btn btn-secondary btn-sm">Повторить</button>
+        </div>
+
+        <div id="update-banner" class="inline-alert inline-alert-update" role="status" hidden>
+          <span data-icon="download-simple"></span>
+          <div class="inline-alert-body">
+            <strong id="update-banner-title">Доступно обновление MachTune</strong>
+            <p id="update-banner-desc">Новая версия готова к установке из GitHub Releases.</p>
+          </div>
+          <div class="control-inline">
+            <button type="button" id="btn-banner-details" class="btn btn-ghost btn-sm">Подробнее</button>
+            <button type="button" id="btn-banner-install" class="btn btn-primary btn-sm">Обновить сейчас</button>
+          </div>
         </div>
 
         <!-- VIEW 1: OVERVIEW -->
@@ -1221,12 +1234,34 @@
           <div class="panel">
             <div class="panel-header">
               <div>
-                <h2 class="panel-title">О программе и поддержка автора</h2>
-                <p class="panel-desc"><strong>MachTune v3.0.1</strong> · Автор: <strong translate="no">Tsifrokayf</strong>. Открытая нативная утилита для Apple Silicon на Swift, AppKit, IOKit, CoreAudio и CoreWLAN.</p>
+                <h2 class="panel-title">О программе, обновления и поддержка</h2>
+                <p class="panel-desc"><strong id="about-ver-label">MachTune v3.1.0</strong> · Автор: <strong translate="no">Tsifrokayf</strong>. Открытая нативная утилита для Apple Silicon на Swift, AppKit, IOKit, CoreAudio и CoreWLAN.</p>
               </div>
               <div class="control-inline">
                 <button type="button" class="btn btn-secondary btn-sm" data-ext-url="https://github.com/Tsifrokayf/MachTune">GitHub</button>
                 <button type="button" class="btn btn-primary btn-sm" data-ext-url="https://pay.cloudtips.ru/p/d783fec6">Поддержать (CloudTips)</button>
+              </div>
+            </div>
+            <div class="row-list">
+              <div class="control-row">
+                <div class="control-meta">
+                  <div class="finding-title-line">
+                    <span class="row-title">Обновления через GitHub Releases</span>
+                    <span class="status-tag status-neutral mono" id="upd-status-badge">Не проверялось</span>
+                  </div>
+                  <p class="row-desc" id="upd-meta-desc">Автопроверка при запуске. Скачивает новый MachTune.app с GitHub, снимает карантин и перезапускает приложение.</p>
+                </div>
+                <div class="control-inline">
+                  <button type="button" id="btn-check-updates" class="btn btn-secondary btn-sm">Проверить</button>
+                  <button type="button" id="btn-install-update" class="btn btn-primary btn-sm" hidden>Установить</button>
+                </div>
+              </div>
+              <div id="upd-notes-box" class="upd-notes-wrap" hidden>
+                <div class="expert-actions">
+                  <span class="row-title" id="upd-release-title">Изменения в новом релизе</span>
+                  <button type="button" id="btn-open-release-page" class="btn btn-ghost btn-sm" data-ext-url="https://github.com/Tsifrokayf/MachTune/releases">Открыть на GitHub</button>
+                </div>
+                <pre id="upd-notes-pre" class="upd-notes"></pre>
               </div>
             </div>
           </div>

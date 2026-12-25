@@ -1708,6 +1708,32 @@ html.no-native-switch input[type="checkbox"][switch].ui-switch:checked::before {
   color: var(--ink-primary);
 }
 
+.inline-alert-update {
+  background-color: var(--accent-soft);
+  border-color: light-dark(rgba(199, 62, 24, 0.28), rgba(240, 98, 56, 0.34));
+  color: var(--ink-primary);
+}
+
+.upd-notes-wrap {
+  padding: 12px 18px 14px;
+  background-color: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upd-notes {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
 .inline-alert-body {
   flex: 1;
   min-width: 0;

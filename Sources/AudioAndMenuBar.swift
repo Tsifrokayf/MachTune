@@ -170,8 +170,10 @@ final class MenuBarController: NSObject {
     private var wallpaperEcoItem = NSMenuItem(title: "Eco-пауза живых обоев", action: #selector(toggleWallpaperEco), keyEquivalent: "")
     private var caffeinateItem = NSMenuItem(title: "Не засыпать (Caffeinate)", action: #selector(toggleCaffeinate), keyEquivalent: "")
     private var metalHudItem = NSMenuItem(title: "Metal Performance HUD", action: #selector(toggleMetalHud), keyEquivalent: "")
+    private var updateItem = NSMenuItem(title: "Проверить обновления…", action: #selector(checkUpdatesFromMenu), keyEquivalent: "")
 
     var onStateChanged: (() -> Void)?
+    var onOpenUpdatesTab: (() -> Void)?
 
     init(window: NSWindow) {
         self.window = window
@@ -192,6 +194,9 @@ final class MenuBarController: NSObject {
         }
 
         menu.addItem(.separator())
+        updateItem.target = self
+        menu.addItem(updateItem)
+
         let openItem = NSMenuItem(title: "Открыть окно MachTune", action: #selector(openWindow), keyEquivalent: "")
         openItem.target = self
         menu.addItem(openItem)
@@ -242,6 +247,18 @@ final class MenuBarController: NSObject {
             self.wallpaperEcoItem.state = wpEco ? .on : .off
             self.caffeinateItem.state = caff ? .on : .off
             self.metalHudItem.state = hud ? .on : .off
+            let (hasUpd, ver) = AppUpdater.shared.hasAvailableUpdate()
+            self.updateItem.title = hasUpd ? "Обновление доступно (v\(ver))…" : "Проверить обновления…"
+        }
+    }
+
+    @objc private func checkUpdatesFromMenu() {
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+        onOpenUpdatesTab?()
+        DispatchQueue.global(qos: .userInitiated).async {
+            _ = AppUpdater.shared.checkForUpdates(manual: true)
+            self.onStateChanged?()
         }
     }
 

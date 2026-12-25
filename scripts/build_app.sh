@@ -18,6 +18,7 @@ clang -O2 -c "$ROOT_DIR/Sources/SmartBridge.c" -o "$SMART_OBJ"
 swiftc -swift-version 5 -O \
   -import-objc-header "$ROOT_DIR/Sources/SmartBridge.h" \
   "$SMART_OBJ" \
+  "$ROOT_DIR/Sources/Updater.swift" \
   "$ROOT_DIR/Sources/SensorsAndRadio.swift" \
   "$ROOT_DIR/Sources/AudioAndMenuBar.swift" \
   "$ROOT_DIR/Sources/SystemEngine.swift" \
@@ -55,9 +56,9 @@ cat > "$CONTENTS/Info.plist" << 'EOF'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>3.0.1</string>
+  <string>3.1.0</string>
   <key>CFBundleVersion</key>
-  <string>301</string>
+  <string>310</string>
   <key>CFBundleIconFile</key>
   <string>AppIcon</string>
   <key>LSMinimumSystemVersion</key>

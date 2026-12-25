@@ -551,6 +551,7 @@ function renderSnapshot(rawSnap, { forceLists = false } = {}) {
   if (snap.storage) renderStorageAndSpotlight(snap.storage);
   renderThermalAndSmart(therm, snap.ssdSmart);
   renderHardwareSecurity(hw, gpu, batt, disk);
+  renderUpdater(snap.updater, snap.author);
   renderAuditLog(snap.auditLog || []);
 }
 
@@ -1481,6 +1482,93 @@ function renderHardwareSecurity(hw, gpu, batt, disk) {
   }
 }
 
+function renderUpdater(upd = {}, author = {}) {
+  const curVer = upd.currentVersion || author.version || "3.1.0";
+  const bv = document.getElementById("brand-ver");
+  if (bv) bv.textContent = curVer;
+  const aboutVer = document.getElementById("about-ver-label");
+  if (aboutVer) aboutVer.textContent = `MachTune v${curVer}`;
+
+  const hasUpd = Boolean(upd.hasUpdate && upd.latestVersion);
+  const navBadge = document.getElementById("nav-update-badge");
+  const navKbd = document.getElementById("nav-log-kbd");
+  if (navBadge) {
+    navBadge.hidden = !hasUpd;
+    navBadge.textContent = hasUpd ? `v${upd.latestVersion}` : "NEW";
+  }
+  if (navKbd) navKbd.hidden = hasUpd;
+
+  const banner = document.getElementById("update-banner");
+  if (banner) {
+    banner.hidden = !hasUpd;
+    if (hasUpd) {
+      const bt = document.getElementById("update-banner-title");
+      const bd = document.getElementById("update-banner-desc");
+      if (bt) bt.textContent = `Доступна новая версия MachTune v${upd.latestVersion}`;
+      const sizeStr = upd.assetSizeKB ? ` (${fmtInt.format(upd.assetSizeKB)}\u00a0КБ)` : "";
+      if (bd) bd.textContent = `Текущая версия v${curVer}. Скачается с GitHub Releases${sizeStr} и перезапустится автоматически.`;
+    }
+  }
+
+  const badge = document.getElementById("upd-status-badge");
+  const meta = document.getElementById("upd-meta-desc");
+  const installBtn = document.getElementById("btn-install-update");
+  const notesBox = document.getElementById("upd-notes-box");
+
+  const st = upd.status || "idle";
+  if (badge) {
+    if (st === "available") {
+      badge.textContent = `Доступна v${upd.latestVersion}`;
+      badge.className = "status-tag status-ok mono";
+    } else if (st === "up_to_date") {
+      badge.textContent = `Актуальная (v${curVer})`;
+      badge.className = "status-tag status-ok mono";
+    } else if (st === "installing") {
+      badge.textContent = "Установка…";
+      badge.className = "status-tag status-warn mono";
+    } else if (st === "checking") {
+      badge.textContent = "Проверка…";
+      badge.className = "status-tag status-neutral mono";
+    } else if (st === "error") {
+      badge.textContent = "Ошибка сети";
+      badge.className = "status-tag status-danger mono";
+    } else {
+      badge.textContent = `v${curVer}`;
+      badge.className = "status-tag status-neutral mono";
+    }
+  }
+
+  if (meta) {
+    if (st === "error" && upd.error) {
+      meta.textContent = upd.error;
+    } else if (hasUpd) {
+      const sz = upd.assetSizeKB ? `, архив ${fmtInt.format(upd.assetSizeKB)}\u00a0КБ` : "";
+      meta.textContent = `Вышла версия v${upd.latestVersion} (у вас v${curVer}${sz}). Установка сама разморозит процессы и перезапустит MachTune.`;
+    } else if (upd.checkedAt) {
+      meta.textContent = `Последняя проверка: ${fmtTime.format(new Date(upd.checkedAt))}. Установлена актуальная версия с GitHub Releases.`;
+    }
+  }
+
+  if (installBtn) {
+    installBtn.hidden = !hasUpd;
+    if (hasUpd && !installBtn.disabled) {
+      installBtn.textContent = `Установить v${upd.latestVersion}`;
+    }
+  }
+
+  if (notesBox) {
+    notesBox.hidden = !hasUpd;
+    if (hasUpd) {
+      const rt = document.getElementById("upd-release-title");
+      if (rt) rt.textContent = upd.releaseName || `MachTune v${upd.latestVersion}`;
+      const pre = document.getElementById("upd-notes-pre");
+      if (pre) pre.textContent = (upd.notes || "Описание изменений доступно на странице релиза.").trim();
+      const openBtn = document.getElementById("btn-open-release-page");
+      if (openBtn && upd.htmlUrl) openBtn.setAttribute("data-ext-url", upd.htmlUrl);
+    }
+  }
+}
+
 function renderAuditLog(entries) {
   const host = document.getElementById("audit-log-list");
   if (!host) return;
@@ -1650,6 +1738,34 @@ document.getElementById("btn-throttle-apple")?.addEventListener("click", async (
     showToast(res?.message || "Службы приглушены", res?.ok ? "ok" : "err");
   });
 });
+
+// GitHub Releases Updater Controls
+document.getElementById("btn-check-updates")?.addEventListener("click", async (e) => {
+  await withButtonBusy(e.currentTarget, "Проверка…", async () => {
+    const res = await rpc("checkUpdates", {});
+    if (res?.data) renderSnapshot(res.data);
+    showToast(res?.message || "Проверка завершена", res?.ok ? "ok" : "err");
+  });
+});
+
+async function handleInstallUpdate(triggerBtn) {
+  const ver = state.snapshot?.updater?.latestVersion || "новую версию";
+  const ok = await askConfirm({
+    title: `Обновить MachTune до v${ver}?`,
+    body: "Приложение скачает официальный архив из GitHub Releases (Tsifrokayf/MachTune), безопасно разморозит все фоновые процессы, заменит MachTune.app и перезапустится.",
+    confirmLabel: "Скачать и обновить",
+  });
+  if (!ok) return;
+  await withButtonBusy(triggerBtn, "Загрузка…", async () => {
+    const res = await rpc("installUpdate", {});
+    if (res?.data) renderSnapshot(res.data);
+    showToast(res?.message || "Обновление запущено", res?.ok ? "ok" : "err");
+  });
+}
+
+document.getElementById("btn-install-update")?.addEventListener("click", (e) => handleInstallUpdate(e.currentTarget));
+document.getElementById("btn-banner-install")?.addEventListener("click", (e) => handleInstallUpdate(e.currentTarget));
+document.getElementById("btn-banner-details")?.addEventListener("click", () => switchView("log"));
 
 // External Links (Author GitHub & CloudTips Donate)
 document.querySelectorAll("[data-ext-url]").forEach((el) => {

@@ -120,6 +120,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         menuBar.onStateChanged = { [weak self] in
             self?.notifyWebRefresh()
         }
+        menuBar.onOpenUpdatesTab = { [weak self] in
+            DispatchQueue.main.async {
+                self?.webView.evaluateJavaScript("window.location.hash = '#log';", completionHandler: nil)
+            }
+        }
 
         SystemEngine.shared.onMenuBarUpdate = { [weak self] visible, chipShort, cpu, swapMB, socTemp, battW, battPct, focus8GB, wd, wpEco, caff, hud in
             self?.menuBar.setVisible(visible)
@@ -137,6 +142,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
         if let startURL = URL(string: "machtune://app/index.html") {
             webView.load(URLRequest(url: startURL))
+        }
+
+        // Silent background check for GitHub Releases updates 4s after launch
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 4.0) { [weak self] in
+            let (ok, _) = AppUpdater.shared.checkForUpdates(manual: false)
+            if ok {
+                self?.notifyWebRefresh()
+            }
         }
     }
 

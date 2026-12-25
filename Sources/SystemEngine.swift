@@ -1842,12 +1842,14 @@ final class SystemEngine {
     }
 
     private func openExternalURL(urlStr: String) -> [String: Any] {
-        let allowed: Set<String> = [
+        let exactAllowed: Set<String> = [
             "https://github.com/Tsifrokayf",
             "https://github.com/Tsifrokayf/MachTune",
+            "https://github.com/Tsifrokayf/MachTune/releases",
             "https://pay.cloudtips.ru/p/d783fec6"
         ]
-        guard allowed.contains(urlStr), let u = URL(string: urlStr) else {
+        let isReleasePage = urlStr.hasPrefix("https://github.com/Tsifrokayf/MachTune/releases/tag/")
+        guard (exactAllowed.contains(urlStr) || isReleasePage), let u = URL(string: urlStr) else {
             return ["ok": false, "message": "Ссылка не в списке разрешённых"]
         }
         DispatchQueue.main.async {
@@ -2270,12 +2272,13 @@ final class SystemEngine {
             "pmset": samplePmset(),
             "author": [
                 "name": "Tsifrokayf",
-                "version": "3.0.1",
+                "version": AppUpdater.shared.currentVersion,
                 "githubUrl": "https://github.com/Tsifrokayf/MachTune",
                 "profileUrl": "https://github.com/Tsifrokayf",
                 "donateUrl": "https://pay.cloudtips.ru/p/d783fec6",
                 "donateProvider": "CloudTips"
             ],
+            "updater": AppUpdater.shared.getState(),
             "hasBackup": FileManager.default.fileExists(atPath: backupURL.path),
             "auditLog": getAuditLog()
         ]
@@ -2420,6 +2423,16 @@ final class SystemEngine {
 
         case "openExternalURL":
             return openExternalURL(urlStr: params["url"] as? String ?? "")
+
+        case "checkUpdates":
+            let (ok, msg) = AppUpdater.shared.checkForUpdates(manual: true)
+            recordLog(action: "Проверка обновлений", command: "GET api.github.com/repos/Tsifrokayf/MachTune/releases/latest", ok: ok, output: msg)
+            return ["ok": ok, "message": msg, "data": getSnapshot(includeHeavy: false)]
+
+        case "installUpdate":
+            let (ok, msg) = AppUpdater.shared.installAvailableUpdate()
+            recordLog(action: "Установка обновления", command: "GitHub Releases self-update", ok: ok, output: msg)
+            return ["ok": ok, "message": msg, "data": getSnapshot(includeHeavy: false)]
 
         case "cleanCaches":
             let ids = params["ids"] as? [String] ?? []

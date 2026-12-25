@@ -143,6 +143,8 @@ function getPreviewSnapshot() {
     uiDefaults: { fastDock: previewOverrides.fastDock, fastWindows: previewOverrides.fastDock, fastKeyboard: previewOverrides.fastDock, crispFonts: previewOverrides.fastDock },
     kernelSysctl: { gpuWiredLimitMB: previewOverrides.gpuWiredLimitMB, lowpriThrottle: previewOverrides.lowpriThrottle, tcpAutoRcvBufMax: previewOverrides.tcpAutoRcvBufMax, tcpAutoSndBufMax: previewOverrides.tcpAutoRcvBufMax, tcpDelayedAck: previewOverrides.tcpDelayedAck, somaxconn: previewOverrides.somaxconn },
     pmset: { powernap: previewOverrides.powernap, tcpkeepalive: previewOverrides.tcpkeepalive, hibernatemode: previewOverrides.hibernatemode, lowpowermode: false },
+    author: { name: "Tsifrokayf", version: "3.1.0", githubUrl: "https://github.com/Tsifrokayf/MachTune", profileUrl: "https://github.com/Tsifrokayf", donateUrl: "https://pay.cloudtips.ru/p/d783fec6", donateProvider: "CloudTips" },
+    updater: { status: "up_to_date", currentVersion: "3.1.0", latestVersion: "3.1.0", hasUpdate: false, releaseName: "MachTune v3.1.0", notes: "", htmlUrl: "https://github.com/Tsifrokayf/MachTune/releases", downloadUrl: "", assetName: "", assetSizeKB: 610, checkedAt: new Date().toISOString(), error: "" },
     hasBackup: true,
     auditLog: [{ ts: new Date().toISOString(), action: "Инициализация MachTune v2", command: "IOKit + CoreGraphics + CoreAudio", ok: true, output: "Телеметрия подключена" }],
     processes: procs.slice(0, 24),
@@ -221,6 +223,9 @@ const server = http.createServer((req, res) => {
           previewOverrides.ditherEnabled = Boolean(params.enabled);
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
           res.end(JSON.stringify({ ok: true, message: `Предпросмотр: AppleCLCD2.enableDither = ${previewOverrides.ditherEnabled ? "Yes" : "No"}`, data: getPreviewSnapshot() }));
+        } else if (method === "checkUpdates") {
+          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: true, message: "У вас установлена последняя версия (v3.1.0)", data: getPreviewSnapshot() }));
         } else if (method === "pingGateway") {
           res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
           res.end(JSON.stringify({ ok: true, data: { ok: true, host: "192.168.1.1", samples: [2.1, 2.4, 3.8, 1.9, 2.2, 4.1, 2.0, 2.3], minMs: 1.9, avgMs: 2.6, maxMs: 4.1, jitterMs: 2.2 } }));
